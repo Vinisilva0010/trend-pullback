@@ -69,6 +69,7 @@ mod cycle_view;
 mod dashboard;
 mod day_study;
 mod ipo;
+mod longtail;
 mod markets;
 mod mood;
 mod refine_study;
@@ -207,6 +208,12 @@ enum Command {
     /// Buying the S&P 500 (since 1950) and the US stocks of the trade list
     /// when the price comes back to its 200-day average in an uptrend.
     Sp200Study,
+    /// The Solana long tail from CoinGecko: key check, token universe and
+    /// daily candles (needs `COINGECKO_API_KEY`).
+    Longtail {
+        #[command(subcommand)]
+        action: longtail::Action,
+    },
     /// Hourly alerts: tells when BTC, ETH or SOL breaks its 20- or 60-day high or
     /// low, with the next liquidity levels and their historical odds.
     Alerts {
@@ -377,6 +384,7 @@ async fn main() -> ExitCode {
             capitulation_study::cmd_capitulation_study(&cli.data_dir).await
         }
         Command::Sp200Study => sp200_study::cmd_sp200_study(&cli.data_dir).await,
+        Command::Longtail { action } => longtail::cmd_longtail(&cli.data_dir, action).await,
         Command::Alerts { notify, dry_run } => cmd_alerts(&cli.data_dir, notify, dry_run).await,
         Command::Levels { final_period } => cmd_levels(&cli.data_dir, final_period),
         Command::Range { final_period } => cmd_range(&cli.data_dir, final_period),

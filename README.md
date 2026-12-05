@@ -120,6 +120,8 @@ also sends phone notifications. See `web/README.md` for setup and security.
   and the same token as `INGEST_TOKEN` on Vercel. Leave them empty to run
   without the dashboard.
 - `TIINGO_API_TOKEN`: only for the old US equities backtest.
+- `COINGECKO_API_KEY`: the CoinGecko paid key for `tp longtail`. It can also
+  come from the process environment (a CI secret), which wins over `.env`.
 
 Stock and ETF prices come from Yahoo Finance's public chart data, with about
 15 minutes of delay. Crypto prices come from Binance's public data.
@@ -169,6 +171,40 @@ and `smc_books_v2.csv`.
 Every result line shows trades per week and its verdict: "GANHOU NOS DOIS
 PERÍODOS E GANHOU DA BASE", positive without proof, did not beat the base,
 or "PERDEU".
+
+## Long tail (Solana tokens, CoinGecko)
+
+Work for the Long Tail hackathon (CoinGecko x Superteam): the same
+"tested before it alerts" engine, pointed at Solana ecosystem tokens.
+Data by CoinGecko API.
+
+    tp longtail ping       # checks COINGECKO_API_KEY
+    tp longtail universe   # writes config/longtail_universe.csv and config/longtail_inactive.csv
+    tp longtail fetch      # daily candles of every token of the universe
+    tp longtail fetch --list config/longtail_inactive.csv   # the dead coins too
+
+- The universe is the CoinGecko `solana-ecosystem` category, largest market
+  value first, kept when the coin has a Solana token address, is not in
+  `config/longtail_exclusions.txt` and traded at least $100,000 in the last
+  24 hours (`--size` and `--min-volume` change the limits). The exclusion
+  file takes coin ids and whole categories (`category:stablecoins`); a
+  category that does not exist on CoinGecko is reported, not ignored.
+- That list holds only today's survivors. `config/longtail_inactive.csv`
+  keeps the coins CoinGecko stopped tracking that had a Solana address, so
+  the studies can put the dead coins back.
+- Candles come from the onchain token OHLCV endpoint: one daily candle per
+  UTC day for every DEX pool of the token together, in dollars, from
+  September 2021 at most. Each call covers six months, so the first download
+  goes back page by page; later runs fetch only the newest days. Rows with a
+  zero price or a high below the low are dropped and counted. The candle of
+  a day that has not ended is never stored.
+- Files: `data/coingecko/ohlcv_day/<token address>.csv` (same columns as the
+  hourly files: `open_time_ms,open,high,low,close,volume`) and
+  `data/coingecko/fetch_report.csv` (days stored, first and last day and any
+  error for each token).
+- The token candle endpoint is only on the paid plans. The paid key of the
+  hackathon works until 2026-12-31, so the full history must be stored
+  before that day.
 
 ## Workspace
 

@@ -1,0 +1,20 @@
+# Coins kept out of the long-tail universe, one per line; `#` starts a comment.
+# A plain line is a CoinGecko coin id. A `category:` line excludes every coin
+# of that CoinGecko category; `tp longtail universe` warns when a category id
+# does not exist, so a wrong line never fails silently.
+#
+# The long tail is the Solana tokens whose price moves on its own: dollar,
+# gold and stock tokens, staked or wrapped SOL and bridged majors only follow
+# another price.
+
+category:stablecoins
+category:liquid-staking-tokens
+category:liquid-staking
+category:wrapped-tokens
+category:bridged-tokens
+category:tokenized-gold
+category:tokenized-stock
+
+# SOL itself and wrapped SOL (the native coin, not the long tail).
+solana
+wrapped-solana

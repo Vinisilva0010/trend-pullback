@@ -1,6 +1,7 @@
 //! Market data download, verification, cleaning and point-in-time universes.
 
 pub mod binance;
+pub mod coingecko;
 pub mod dashboard;
 pub mod earnings;
 pub mod fear_greed;
@@ -9,6 +10,7 @@ pub mod history;
 pub mod intraday;
 pub mod ipo;
 pub mod live;
+pub mod longtail;
 pub mod month;
 pub mod news;
 pub mod notify;
