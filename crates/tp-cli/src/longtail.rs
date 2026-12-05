@@ -1,67 +1,83 @@
 //! `tp longtail`: the Solana long tail from CoinGecko (Long Tail hackathon).
 //!
 //! - `tp longtail ping`: checks the CoinGecko key.
-//! - `tp longtail universe`: builds `config/longtail_universe.csv` (tokens
-//!   alive today) and `config/longtail_inactive.csv` (coins CoinGecko stopped
-//!   tracking, for the survivorship check of the studies).
-//! - `tp longtail fetch`: downloads and stores the daily candles of every
-//!   token of a list under `data/coingecko/ohlcv_day/`, and writes
-//!   `data/coingecko/fetch_report.csv`.
+//! - `tp longtail candidates`: every coin CoinGecko lists with a Solana
+//!   address, alive or not, minus the exclusions, in
+//!   `config/longtail_candidates.csv`.
+//! - `tp longtail fetch`: daily candles of every candidate under
+//!   `data/coingecko/ohlcv_day/`, with a report per list.
+//! - `tp longtail monthly`: the monthly universe (most Solana DEX volume in
+//!   the 30 days before each month) in
+//!   `data/coingecko/longtail_monthly_universe.csv`.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use chrono::DateTime;
 use clap::Subcommand;
+use tp_core::intraday::Bar;
 use tp_data::coingecko::{
-    ATTRIBUTION, ApiKey, Client, KEY_NAME, SOLANA_CATEGORY, Status, Update, store_dir,
+    ATTRIBUTION, ApiKey, Client, KEY_NAME, SOLANA_CATEGORY, Status, Update, read_store, store_dir,
     update_token_daily,
 };
 use tp_data::live::parse_env;
 use tp_data::longtail::{
-    Entry, IdExclusions, Rules, inactive_csv, parse_list, select, universe_csv,
+    Candidate, CoinStatus, IdExclusions, MonthlyRules, build_monthly, candidates, candidates_csv,
+    month_range, monthly_csv, parse_candidates,
 };
+use tp_data::month::YearMonth;
 
 use super::CliResult;
 
-/// Pages of 250 coins read from the Solana category (1000 coins).
-const CATEGORY_PAGES: usize = 4;
-/// Pages of 250 coins read from each excluded category.
-const EXCLUDED_CATEGORY_PAGES: usize = 4;
-/// Days of history below which a token is flagged in the report.
-const SHORT_HISTORY_DAYS: usize = 365;
+/// Pages of 250 coins read from each excluded category (10,000 coins; the
+/// reading stops at the first page that is not full).
+const EXCLUDED_CATEGORY_PAGES: usize = 40;
+/// Tokens downloaded at the same time. The client still spaces the calls
+/// to stay under the plan's limit; this only hides the wait for answers.
+const CONCURRENCY: usize = 6;
+/// Last month of the development period of the studies.
+const DEVELOPMENT_END: (i32, u32) = (2024, 10);
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum Action {
     /// Check the CoinGecko key (`COINGECKO_API_KEY` in the environment or .env).
     Ping,
-    /// Build the long-tail universe from the CoinGecko Solana ecosystem list.
-    Universe {
-        /// Most tokens kept, largest market value first.
-        #[arg(long, default_value_t = 150)]
-        size: usize,
-        /// Least 24-hour volume in dollars.
-        #[arg(long, default_value_t = 100_000.0)]
-        min_volume: f64,
+    /// List every CoinGecko coin with a Solana address (alive and inactive),
+    /// minus the exclusions.
+    Candidates {
         /// Excluded coin ids and `category:` lines.
         #[arg(long, default_value = "config/longtail_exclusions.txt")]
         exclusions: PathBuf,
-        /// Output: the tokens alive today.
-        #[arg(long, default_value = "config/longtail_universe.csv")]
+        /// Output file.
+        #[arg(long, default_value = "config/longtail_candidates.csv")]
         out: PathBuf,
-        /// Output: the coins CoinGecko marks inactive that had a Solana address.
-        #[arg(long, default_value = "config/longtail_inactive.csv")]
-        inactive_out: PathBuf,
     },
-    /// Download the daily candles (every DEX pool of each token) of a list.
+    /// Download the daily candles (every Solana DEX pool of each token).
     Fetch {
-        /// A universe or inactive list file.
-        #[arg(long, default_value = "config/longtail_universe.csv")]
+        /// The candidates file.
+        #[arg(long, default_value = "config/longtail_candidates.csv")]
         list: PathBuf,
+        /// Only the active coins, or only the inactive ones.
+        #[arg(long)]
+        status: Option<String>,
         /// Stop after this many tokens (all when absent).
         #[arg(long)]
         limit: Option<usize>,
+    },
+    /// Build the monthly universe from the stored candles.
+    Monthly {
+        /// The candidates file.
+        #[arg(long, default_value = "config/longtail_candidates.csv")]
+        list: PathBuf,
+        /// Tokens kept each month, most volume first.
+        #[arg(long, default_value_t = 100)]
+        size: usize,
+        /// Least dollar volume in the 30 days before the month.
+        #[arg(long, default_value_t = 1_500_000.0)]
+        min_volume: f64,
     },
 }
 
@@ -82,30 +98,6 @@ fn client() -> Result<Client, Box<dyn std::error::Error>> {
     Ok(Client::new(key)?)
 }
 
-pub(crate) async fn cmd_longtail(data_dir: &Path, action: Action) -> CliResult {
-    match action {
-        Action::Ping => {
-            client()?.ping().await?;
-            println!("CoinGecko: a chave funciona (plano pago). {ATTRIBUTION}.");
-            Ok(ExitCode::SUCCESS)
-        }
-        Action::Universe {
-            size,
-            min_volume,
-            exclusions,
-            out,
-            inactive_out,
-        } => {
-            let rules = Rules {
-                size,
-                min_volume_usd: min_volume,
-            };
-            build_universe(&exclusions, rules, &out, &inactive_out).await
-        }
-        Action::Fetch { list, limit } => fetch(data_dir, &list, limit).await,
-    }
-}
-
 fn write_file(path: &Path, text: &str) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)?;
@@ -117,12 +109,53 @@ fn write_file(path: &Path, text: &str) -> Result<(), Box<dyn std::error::Error>>
     Ok(())
 }
 
-async fn build_universe(
-    exclusions_path: &Path,
-    rules: Rules,
-    out: &Path,
-    inactive_out: &Path,
-) -> CliResult {
+fn load_candidates(list: &Path) -> Result<Vec<Candidate>, Box<dyn std::error::Error>> {
+    let text = std::fs::read_to_string(list).map_err(|e| {
+        format!(
+            "{}: {e} (run `tp longtail candidates` first)",
+            list.display()
+        )
+    })?;
+    Ok(parse_candidates(&list.display().to_string(), &text)?)
+}
+
+pub(crate) async fn cmd_longtail(data_dir: &Path, action: Action) -> CliResult {
+    match action {
+        Action::Ping => {
+            client()?.ping().await?;
+            println!("CoinGecko: a chave funciona (plano pago). {ATTRIBUTION}.");
+            Ok(ExitCode::SUCCESS)
+        }
+        Action::Candidates { exclusions, out } => build_candidates(&exclusions, &out).await,
+        Action::Fetch {
+            list,
+            status,
+            limit,
+        } => {
+            let status = match status.as_deref() {
+                None => None,
+                Some("active") => Some(CoinStatus::Active),
+                Some("inactive") => Some(CoinStatus::Inactive),
+                Some(_) => return Err("--status must be active or inactive".into()),
+            };
+            fetch(data_dir, &list, status, limit).await
+        }
+        Action::Monthly {
+            list,
+            size,
+            min_volume,
+        } => {
+            let rules = MonthlyRules {
+                size,
+                min_volume_usd: min_volume,
+                ..MonthlyRules::default()
+            };
+            monthly(data_dir, &list, rules)
+        }
+    }
+}
+
+async fn build_candidates(exclusions_path: &Path, out: &Path) -> CliResult {
     let today = day_text(now_ms()?);
     let client = client()?;
     let mut exclusions = IdExclusions::parse(&std::fs::read_to_string(exclusions_path)?)?;
@@ -130,10 +163,10 @@ async fn build_universe(
     if !known.contains(SOLANA_CATEGORY) {
         return Err(format!("CoinGecko has no category {SOLANA_CATEGORY:?}").into());
     }
-    let mut missing_categories = Vec::new();
+    let mut missing = Vec::new();
     for category in exclusions.categories().clone() {
         if !known.contains(&category) {
-            missing_categories.push(category);
+            missing.push(category);
             continue;
         }
         let coins = client
@@ -145,123 +178,161 @@ async fn build_universe(
         );
         exclusions.add_ids(coins.into_iter().map(|c| c.id));
     }
-    if !missing_categories.is_empty() {
+    if !missing.is_empty() {
         println!(
             "AVISO: estas categorias do arquivo de exclusão não existem na CoinGecko e não excluíram nada: {}",
-            missing_categories.join(", ")
+            missing.join(", ")
         );
     }
-    let markets = client
-        .category_markets(SOLANA_CATEGORY, CATEGORY_PAGES)
-        .await?;
-    let listed = client.solana_coins(Status::Active).await?;
-    let selection = select(&markets, &listed, &exclusions, rules);
-    write_file(out, &universe_csv(&selection.tokens, &today))?;
-    println!(
-        "Universo da cauda longa: {} tokens da categoria Solana da CoinGecko lidos, {} escolhidos (no máximo {}, com pelo menos US$ {:.0} de volume em 24 horas).",
-        markets.len(),
-        selection.tokens.len(),
-        rules.size,
-        rules.min_volume_usd
-    );
-    for (reason, count) in &selection.skipped {
-        println!(" ficaram de fora {count}: {}", reason.label_pt());
-    }
-    println!("gravado: {}", out.display());
+    let active = client.solana_coins(Status::Active).await?;
     let inactive = client.solana_coins(Status::Inactive).await?;
-    write_file(inactive_out, &inactive_csv(&inactive, &today))?;
+    let selection = candidates(&active, &inactive, &exclusions);
+    write_file(out, &candidates_csv(&selection.candidates, &today))?;
+    let alive = selection
+        .candidates
+        .iter()
+        .filter(|c| c.status == CoinStatus::Active)
+        .count();
     println!(
-        "Moedas que a CoinGecko marcou como inativas e tinham endereço na Solana: {} (servem para colocar as moedas que morreram de volta no teste).",
+        "Moedas com endereço na Solana na CoinGecko: {} ativas e {} inativas (que a CoinGecko parou de acompanhar).",
+        active.len(),
         inactive.len()
     );
-    println!("gravado: {}", inactive_out.display());
+    println!(
+        "Candidatas: {} ({alive} ativas e {} inativas). Ficaram de fora {} da lista de exclusão e {} com o mesmo endereço de outra moeda.",
+        selection.candidates.len(),
+        selection.candidates.len() - alive,
+        selection.excluded,
+        selection.same_address
+    );
+    println!("gravado: {}", out.display());
     println!("{ATTRIBUTION}.");
     Ok(ExitCode::SUCCESS)
 }
 
-fn report_line(out: &mut String, entry: &Entry, result: &Result<Update, String>) {
-    let _ = match result {
-        Ok(u) => writeln!(
-            out,
-            "{},{},{},ok,{},{},{},{},",
-            entry.address,
-            entry.id,
-            entry.symbol,
-            u.total,
-            u.first_ms.map(day_text).unwrap_or_default(),
-            u.last_ms.map(day_text).unwrap_or_default(),
-            u.added
-        ),
-        Err(e) => writeln!(
-            out,
-            "{},{},{},error,0,,,0,{}",
-            entry.address,
-            entry.id,
-            entry.symbol,
-            e.replace(',', ";")
-        ),
-    };
+enum Outcome {
+    Ok(Update),
+    NoPool,
+    Failed(String),
 }
 
-async fn fetch(data_dir: &Path, list: &Path, limit: Option<usize>) -> CliResult {
-    let entries = parse_list(&list.display().to_string(), &std::fs::read_to_string(list)?)?;
-    let entries = &entries[..limit.unwrap_or(entries.len()).min(entries.len())];
-    let client = client()?;
+#[allow(clippy::too_many_lines)] // one run: downloads, progress lines, report
+async fn fetch(
+    data_dir: &Path,
+    list: &Path,
+    status: Option<CoinStatus>,
+    limit: Option<usize>,
+) -> CliResult {
+    let all = load_candidates(list)?;
+    let mut chosen: Vec<Candidate> = all
+        .into_iter()
+        .filter(|c| status.is_none_or(|s| c.status == s))
+        .collect();
+    chosen.truncate(limit.unwrap_or(chosen.len()));
+    let total = chosen.len();
+    let client = Arc::new(client()?);
     let dir = store_dir(data_dir);
     let now = now_ms()?;
     println!(
-        "Baixando os candles diários de {} tokens (todas as pools de cada token, desde set/2021) para {}.",
-        entries.len(),
+        "Baixando os candles diários de {total} tokens (todas as pools da Solana de cada token, desde set/2021), {CONCURRENCY} de cada vez, para {}.",
         dir.display()
     );
-    let mut report = String::from("address,id,symbol,status,days,first_day,last_day,added,error\n");
-    let (mut ok, mut failed, mut short, mut empty, mut calls, mut dropped) = (0, 0, 0, 0, 0, 0);
-    for (i, entry) in entries.iter().enumerate() {
-        let result = update_token_daily(&client, &dir, &entry.address, now)
-            .await
-            .map_err(|e| e.to_string());
-        match &result {
+    let mut outcomes: Vec<Option<Outcome>> = (0..total).map(|_| None).collect();
+    let mut tasks = tokio::task::JoinSet::new();
+    let mut next = 0;
+    let mut done = 0;
+    while done < total {
+        while next < total && tasks.len() < CONCURRENCY {
+            let (client, dir, address) =
+                (client.clone(), dir.clone(), chosen[next].address.clone());
+            let index = next;
+            tasks.spawn(async move {
+                (
+                    index,
+                    update_token_daily(&client, &dir, &address, now).await,
+                )
+            });
+            next += 1;
+        }
+        let Some(joined) = tasks.join_next().await else {
+            break;
+        };
+        let (index, result) = joined?;
+        done += 1;
+        let c = &chosen[index];
+        let outcome = match result {
             Ok(u) => {
-                ok += 1;
-                calls += u.calls;
-                dropped += u.dropped;
-                if u.total == 0 {
-                    empty += 1;
-                } else if u.total < SHORT_HISTORY_DAYS {
-                    short += 1;
-                }
                 println!(
-                    "[{}/{}] {} ({}): {} dias guardados, de {} a {}, {} novos",
-                    i + 1,
-                    entries.len(),
-                    entry.symbol,
-                    entry.id,
+                    "[{done}/{total}] {} ({}): {} dias, de {} a {}, {} novos",
+                    c.symbol,
+                    c.id,
                     u.total,
                     u.first_ms.map_or_else(|| "-".to_owned(), day_text),
                     u.last_ms.map_or_else(|| "-".to_owned(), day_text),
                     u.added
                 );
+                Outcome::Ok(u)
+            }
+            Err(e) if e.is_not_found() => {
+                println!(
+                    "[{done}/{total}] {} ({}): sem pool na Solana",
+                    c.symbol, c.id
+                );
+                Outcome::NoPool
             }
             Err(e) => {
-                failed += 1;
-                println!(
-                    "[{}/{}] {} ({}): FALHOU: {e}",
-                    i + 1,
-                    entries.len(),
-                    entry.symbol,
-                    entry.id
-                );
+                println!("[{done}/{total}] {} ({}): FALHOU: {e}", c.symbol, c.id);
+                Outcome::Failed(e.to_string())
             }
-        }
-        report_line(&mut report, entry, &result);
+        };
+        outcomes[index] = Some(outcome);
     }
-    let report_path = data_dir.join("coingecko").join("fetch_report.csv");
+    let mut report =
+        String::from("address,id,symbol,status,result,days,first_day,last_day,added,error\n");
+    let (mut ok, mut no_pool, mut failed, mut empty, mut calls) = (0, 0, 0, 0, 0);
+    for (c, outcome) in chosen.iter().zip(&outcomes) {
+        let head = format!("{},{},{},{}", c.address, c.id, c.symbol, c.status.as_str());
+        let _ = match outcome {
+            Some(Outcome::Ok(u)) => {
+                ok += 1;
+                calls += u.calls;
+                if u.total == 0 {
+                    empty += 1;
+                }
+                writeln!(
+                    report,
+                    "{head},ok,{},{},{},{},",
+                    u.total,
+                    u.first_ms.map(day_text).unwrap_or_default(),
+                    u.last_ms.map(day_text).unwrap_or_default(),
+                    u.added
+                )
+            }
+            Some(Outcome::NoPool) => {
+                no_pool += 1;
+                writeln!(report, "{head},no_pool,0,,,0,")
+            }
+            Some(Outcome::Failed(e)) => {
+                failed += 1;
+                writeln!(report, "{head},error,0,,,0,{}", e.replace(',', ";"))
+            }
+            None => {
+                failed += 1;
+                writeln!(report, "{head},error,0,,,0,not run")
+            }
+        };
+    }
+    let name = match status {
+        Some(s) => format!("fetch_report_{}.csv", s.as_str()),
+        None => "fetch_report_all.csv".to_owned(),
+    };
+    let report_path = data_dir.join("coingecko").join(name);
     write_file(&report_path, &report)?;
     println!();
     println!(
-        "Resumo: {ok} tokens baixados, {failed} falharam, {empty} sem nenhum candle na CoinGecko, {short} com menos de {SHORT_HISTORY_DAYS} dias de histórico."
+        "Resumo: {ok} tokens com resposta ({empty} deles sem nenhum candle), {no_pool} sem pool na Solana, {failed} falharam."
     );
-    println!("Chamadas à API: {calls}. Linhas descartadas por preço inválido: {dropped}.");
+    println!("Chamadas à API (sem contar as repetidas por erro): {calls}.");
     println!("relatório: {}", report_path.display());
     println!("{ATTRIBUTION}.");
     Ok(if failed == 0 {
@@ -269,4 +340,90 @@ async fn fetch(data_dir: &Path, list: &Path, limit: Option<usize>) -> CliResult 
     } else {
         ExitCode::FAILURE
     })
+}
+
+fn monthly(data_dir: &Path, list: &Path, rules: MonthlyRules) -> CliResult {
+    let cands = load_candidates(list)?;
+    let dir = store_dir(data_dir);
+    let mut series: BTreeMap<String, Vec<Bar>> = BTreeMap::new();
+    for c in &cands {
+        let bars = read_store(&dir, &c.address)?;
+        if !bars.is_empty() {
+            series.insert(c.address.clone(), bars);
+        }
+    }
+    let months = month_range(&series);
+    let result = build_monthly(&series, &months, rules);
+    let out = data_dir
+        .join("coingecko")
+        .join("longtail_monthly_universe.csv");
+    write_file(&out, &monthly_csv(&result.entries, &cands))?;
+    let status_of: BTreeMap<&str, &Candidate> =
+        cands.iter().map(|c| (c.address.as_str(), c)).collect();
+    println!(
+        "Universo mensal da cauda longa: em cada mês, os {} tokens com mais volume nas pools da Solana nos 30 dias antes do mês, com pelo menos US$ {:.0} nesses 30 dias e negócios em pelo menos {} desses dias e no dia anterior ao mês.",
+        rules.size, rules.min_volume_usd, rules.min_days
+    );
+    println!(
+        "Candidatas com candles: {} de {}. Preço preso (parece dólar ou outro ativo atrelado), tiradas: {}.",
+        series.len(),
+        cands.len(),
+        result.pegged.len()
+    );
+    let dev_end = YearMonth::new(DEVELOPMENT_END.0, DEVELOPMENT_END.1)?;
+    let mut by_year: BTreeMap<i32, (BTreeSet<&str>, usize, BTreeSet<YearMonth>)> = BTreeMap::new();
+    let (mut dev, mut fin) = (BTreeSet::new(), BTreeSet::new());
+    for e in &result.entries {
+        let year = by_year.entry(e.month.year()).or_default();
+        year.0.insert(e.address.as_str());
+        year.1 += 1;
+        year.2.insert(e.month);
+        if e.month <= dev_end {
+            dev.insert(e.address.as_str());
+        } else {
+            fin.insert(e.address.as_str());
+        }
+    }
+    let inactive = |set: &BTreeSet<&str>| {
+        set.iter()
+            .filter(|a| {
+                status_of
+                    .get(**a)
+                    .is_some_and(|c| c.status == CoinStatus::Inactive)
+            })
+            .count()
+    };
+    for (year, (tokens, slots, months)) in &by_year {
+        println!(
+            " {year}: {} meses, em média {} tokens por mês, {} tokens diferentes, {} deles já inativos hoje",
+            months.len(),
+            slots / months.len().max(1),
+            tokens.len(),
+            inactive(tokens)
+        );
+    }
+    println!(
+        "Período de desenvolvimento (até out/2024): {} tokens diferentes, {} já inativos hoje. Período final (de nov/2024): {} tokens diferentes, {} já inativos hoje.",
+        dev.len(),
+        inactive(&dev),
+        fin.len(),
+        inactive(&fin)
+    );
+    if let Some(last) = result.entries.last().map(|e| e.month) {
+        println!("Universo de {last} (o atual), os 5 com mais volume nos 30 dias antes:");
+        for e in result.entries.iter().filter(|e| e.month == last).take(5) {
+            let symbol = status_of
+                .get(e.address.as_str())
+                .map_or("?", |c| c.symbol.as_str());
+            println!(
+                " {}. {symbol}: US$ {:.0} em 30 dias (média de US$ {:.0} por dia)",
+                e.rank,
+                e.volume_usd,
+                e.volume_usd / 30.0
+            );
+        }
+    }
+    println!("gravado: {}", out.display());
+    println!("{ATTRIBUTION}.");
+    Ok(ExitCode::SUCCESS)
 }

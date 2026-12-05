@@ -1,6 +1,6 @@
 # Coins kept out of the long-tail universe, one per line; `#` starts a comment.
 # A plain line is a CoinGecko coin id. A `category:` line excludes every coin
-# of that CoinGecko category; `tp longtail universe` warns when a category id
+# of that CoinGecko category; `tp longtail candidates` warns when a category id
 # does not exist, so a wrong line never fails silently.
 #
 # The long tail is the Solana tokens whose price moves on its own: dollar,
@@ -14,7 +14,16 @@ category:wrapped-tokens
 category:bridged-tokens
 category:tokenized-gold
 category:tokenized-stock
+category:tokenized-products
+category:xstocks-ecosystem
+category:ondo-tokenized-assets
+category:robinhood-chain-stocks-ecosystem
 
 # SOL itself and wrapped SOL (the native coin, not the long tail).
 solana
 wrapped-solana
+
+# Dollar tokens with yield and other real-world assets that slipped past the
+# categories on the first run (2026-12-04).
+ondo-us-dollar-yield
+onyc

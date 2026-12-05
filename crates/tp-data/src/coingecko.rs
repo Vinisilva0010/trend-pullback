@@ -70,6 +70,15 @@ pub enum CoinGeckoError {
     Store { path: String, reason: String },
 }
 
+impl CoinGeckoError {
+    /// True for a 404: CoinGecko has no data for that address (usually a
+    /// token with no pool on Solana).
+    #[must_use]
+    pub fn is_not_found(&self) -> bool {
+        matches!(self, Self::Status(404))
+    }
+}
+
 /// The paid key. `Debug` never shows it.
 #[derive(Clone)]
 pub struct ApiKey(String);
@@ -920,6 +929,8 @@ mod tests {
             .await
             .unwrap_err();
         assert!(matches!(err, CoinGeckoError::Status(401)));
+        assert!(!err.is_not_found());
+        assert!(CoinGeckoError::Status(404).is_not_found());
         assert!(!dir.exists());
     }
 }

@@ -1,20 +1,36 @@
-//! Long-tail universe: Solana ecosystem tokens from CoinGecko, kept when
-//! they have a Solana token address, are not on the exclusion list
-//! (stablecoins, staked or wrapped SOL, bridged majors) and trade at least a
-//! minimum dollar volume a day.
+//! Long-tail universe of Solana tokens, built month by month so the studies
+//! never pick today's winners with hindsight.
 //!
-//! This list holds only the tokens alive today (survivors). The coins that
-//! CoinGecko marks inactive are written to a second file so the studies can
-//! add them back.
+//! 1. Candidates: every coin CoinGecko lists with a Solana token address,
+//!    alive (`active`) or no longer tracked (`inactive`), minus the
+//!    exclusion list (dollar, gold and stock tokens, staked or wrapped SOL,
+//!    bridged majors). Written to `config/longtail_candidates.csv`.
+//! 2. Monthly universe: at the start of each month, the candidates are
+//!    ranked by the dollar volume of their Solana DEX pools in the 30 days
+//!    before; the largest ones that traded on most of those days make that
+//!    month's universe. A token whose main market is outside Solana has
+//!    little volume in Solana pools and stays out on its own.
+//!
+//! Limit: a token that CoinGecko never listed is not a candidate.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use crate::coingecko::{ListedCoin, MarketCoin, clean_text, is_valid_address, is_valid_id};
+use chrono::{Days, NaiveDate};
+use tp_core::intraday::Bar;
+
+use crate::coingecko::{ListedCoin, clean_text, is_valid_address, is_valid_id};
+use crate::month::YearMonth;
+
+const DAY_MS: i64 = 24 * 3600 * 1000;
+/// Median absolute daily move below which a price counts as pegged (0.2%).
+const PEG_MAX_MEDIAN_MOVE: f64 = 0.002;
+/// Least daily moves needed before judging a peg.
+const PEG_MIN_MOVES: usize = 30;
 
 /// Exclusions, one per line; `#` starts a comment. A line is a CoinGecko
 /// coin id (`wrapped-solana`) or a whole category (`category:stablecoins`),
-/// whose coins are looked up when the universe is built.
+/// whose coins are looked up when the candidates are built.
 #[derive(Debug, Clone, Default)]
 pub struct IdExclusions {
     ids: BTreeSet<String>,
@@ -82,170 +98,101 @@ impl IdExclusions {
     }
 }
 
-/// Selection rules.
-#[derive(Debug, Clone, Copy)]
-pub struct Rules {
-    /// Most tokens kept, largest market value first.
-    pub size: usize,
-    /// Least 24-hour dollar volume.
-    pub min_volume_usd: f64,
+/// Whether CoinGecko still tracks the coin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CoinStatus {
+    Active,
+    Inactive,
 }
 
-impl Default for Rules {
-    fn default() -> Self {
-        Self {
-            size: 150,
-            min_volume_usd: 100_000.0,
+impl CoinStatus {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::Inactive => "inactive",
         }
     }
 }
 
-/// A token of the universe.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Token {
-    /// 1 = largest market value kept.
-    pub rank: usize,
+/// A coin that may enter the universe in some month.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Candidate {
     pub id: String,
     pub symbol: String,
     pub name: String,
     pub address: String,
-    pub market_cap_usd: Option<f64>,
-    pub volume_24h_usd: f64,
+    pub status: CoinStatus,
 }
 
-/// Why a token of the category was left out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Skip {
-    /// No Solana token address in CoinGecko (native SOL, other chains).
-    NoAddress,
-    /// On the exclusion list.
-    Excluded,
-    /// Less daily volume than the rule.
-    LowVolume,
-    /// Same address as a token already kept.
-    SameAddress,
-    /// Past the size limit.
-    OverSize,
-}
-
-impl Skip {
-    #[must_use]
-    pub fn label_pt(self) -> &'static str {
-        match self {
-            Self::NoAddress => "sem endereço de token na Solana",
-            Self::Excluded => "na lista de exclusão",
-            Self::LowVolume => "volume do dia abaixo do mínimo",
-            Self::SameAddress => "mesmo endereço de outro token já escolhido",
-            Self::OverSize => "fora do limite de tamanho",
-        }
-    }
-}
-
-/// Tokens kept and how many were left out for each reason.
+/// Candidates and what was left out.
 #[derive(Debug, Clone, Default)]
-pub struct Selection {
-    pub tokens: Vec<Token>,
-    pub skipped: BTreeMap<Skip, usize>,
+pub struct CandidateSelection {
+    pub candidates: Vec<Candidate>,
+    /// On the exclusion list (by id or by category).
+    pub excluded: usize,
+    /// Same token address as a coin already kept (active coins come first).
+    pub same_address: usize,
 }
 
-/// Picks the universe from the category coins (in market value order) and
-/// the Solana addresses of `/coins/list`.
+/// Joins the active and the inactive coins with a Solana address, removes
+/// the excluded ones and keeps one coin per address.
 #[must_use]
-pub fn select(
-    markets: &[MarketCoin],
-    listed: &[ListedCoin],
+pub fn candidates(
+    active: &[ListedCoin],
+    inactive: &[ListedCoin],
     exclusions: &IdExclusions,
-    rules: Rules,
-) -> Selection {
-    let address_of: BTreeMap<&str, &ListedCoin> =
-        listed.iter().map(|c| (c.id.as_str(), c)).collect();
-    let mut seen_ids = BTreeSet::new();
-    let mut seen_addresses = BTreeSet::new();
-    let mut out = Selection::default();
-    for coin in markets {
-        if !seen_ids.insert(coin.id.as_str()) {
+) -> CandidateSelection {
+    let mut out = CandidateSelection::default();
+    let mut seen = BTreeSet::new();
+    let tagged = active
+        .iter()
+        .map(|c| (c, CoinStatus::Active))
+        .chain(inactive.iter().map(|c| (c, CoinStatus::Inactive)));
+    for (coin, status) in tagged {
+        if exclusions.contains(&coin.id) {
+            out.excluded += 1;
             continue;
         }
-        let reason = match address_of.get(coin.id.as_str()) {
-            None => Some(Skip::NoAddress),
-            Some(_) if exclusions.contains(&coin.id) => Some(Skip::Excluded),
-            Some(_) if coin.volume_24h.unwrap_or(0.0) < rules.min_volume_usd => {
-                Some(Skip::LowVolume)
-            }
-            Some(l) if seen_addresses.contains(l.address.as_str()) => Some(Skip::SameAddress),
-            Some(_) if out.tokens.len() >= rules.size => Some(Skip::OverSize),
-            Some(_) => None,
-        };
-        if let Some(r) = reason {
-            *out.skipped.entry(r).or_default() += 1;
+        if !seen.insert(coin.address.clone()) {
+            out.same_address += 1;
             continue;
         }
-        let Some(listed) = address_of.get(coin.id.as_str()) else {
-            continue;
-        };
-        seen_addresses.insert(listed.address.as_str());
-        out.tokens.push(Token {
-            rank: out.tokens.len() + 1,
+        out.candidates.push(Candidate {
             id: coin.id.clone(),
             symbol: coin.symbol.clone(),
             name: coin.name.clone(),
-            address: listed.address.clone(),
-            market_cap_usd: coin.market_cap,
-            volume_24h_usd: coin.volume_24h.unwrap_or(0.0),
+            address: coin.address.clone(),
+            status,
         });
     }
     out
 }
 
-const UNIVERSE_HEADER: &str = "rank,id,symbol,name,address,market_cap_usd,volume_24h_usd";
-const INACTIVE_HEADER: &str = "id,symbol,name,address";
+const CANDIDATES_HEADER: &str = "id,symbol,name,address,status";
 
-/// The universe file: a `#` line with the date and the source, then one
-/// token per line.
+/// The candidates file: a `#` line with the date and the source, then one
+/// coin per line.
 #[must_use]
-pub fn universe_csv(tokens: &[Token], generated_on: &str) -> String {
+pub fn candidates_csv(candidates: &[Candidate], generated_on: &str) -> String {
     let mut out = format!(
-        "# generated {generated_on} from CoinGecko /coins/markets?category=solana-ecosystem (Data by CoinGecko API)\n{UNIVERSE_HEADER}\n"
+        "# generated {generated_on} from CoinGecko /coins/list?include_platform=true, active and inactive (Data by CoinGecko API)\n{CANDIDATES_HEADER}\n"
     );
-    for t in tokens {
+    for c in candidates {
         let _ = writeln!(
             out,
-            "{},{},{},{},{},{},{:.0}",
-            t.rank,
-            t.id,
-            clean_text(&t.symbol),
-            clean_text(&t.name),
-            t.address,
-            t.market_cap_usd
-                .map(|m| format!("{m:.0}"))
-                .unwrap_or_default(),
-            t.volume_24h_usd
-        );
-    }
-    out
-}
-
-/// The inactive coins file: coins that CoinGecko stopped tracking and that
-/// had a Solana address.
-#[must_use]
-pub fn inactive_csv(coins: &[ListedCoin], generated_on: &str) -> String {
-    let mut out = format!(
-        "# generated {generated_on} from CoinGecko /coins/list?status=inactive (Data by CoinGecko API)\n{INACTIVE_HEADER}\n"
-    );
-    for c in coins {
-        let _ = writeln!(
-            out,
-            "{},{},{},{}",
+            "{},{},{},{},{}",
             c.id,
             clean_text(&c.symbol),
             clean_text(&c.name),
-            c.address
+            c.address,
+            c.status.as_str()
         );
     }
     out
 }
 
-/// A malformed line of a long-tail list file.
+/// A malformed line of a long-tail file.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{file}, line {line}: {reason}")]
 pub struct ListError {
@@ -254,66 +201,298 @@ pub struct ListError {
     pub reason: String,
 }
 
-/// An `(id, symbol, address)` entry read back from either list file.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Entry {
-    pub id: String,
-    pub symbol: String,
-    pub address: String,
+fn data_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    text.lines()
+        .enumerate()
+        .map(|(i, l)| (i + 1, l.trim()))
+        .filter(|(_, l)| !l.is_empty() && !l.starts_with('#'))
 }
 
-/// Reads [`universe_csv`] or [`inactive_csv`] output back: the id, the
-/// symbol and the address of each line, checked.
+/// Reads [`candidates_csv`] output back, every field checked.
 ///
 /// # Errors
 ///
-/// [`ListError`] for an unknown header, a wrong number of fields, a bad id
-/// or a bad address.
-pub fn parse_list(file: &str, text: &str) -> Result<Vec<Entry>, ListError> {
+/// [`ListError`] for a wrong header, a wrong number of fields, a bad id,
+/// address or status, or an address seen twice.
+pub fn parse_candidates(file: &str, text: &str) -> Result<Vec<Candidate>, ListError> {
     let err = |line: usize, reason: String| ListError {
         file: file.to_owned(),
         line,
         reason,
     };
-    let mut lines = text
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (i + 1, l.trim()))
-        .filter(|(_, l)| !l.is_empty() && !l.starts_with('#'));
-    let (header_line, header) = lines
-        .next()
-        .ok_or_else(|| err(1, "empty file".to_owned()))?;
-    let (fields, id_at, symbol_at, address_at) = match header {
-        UNIVERSE_HEADER => (7, 1, 2, 4),
-        INACTIVE_HEADER => (4, 0, 1, 3),
-        other => {
-            return Err(err(
-                header_line,
-                format!("unknown header {:?}", clean_text(other)),
-            ));
+    let mut lines = data_lines(text);
+    match lines.next() {
+        Some((_, CANDIDATES_HEADER)) => {}
+        Some((n, other)) => {
+            return Err(err(n, format!("unknown header {:?}", clean_text(other))));
         }
-    };
+        None => return Err(err(1, "empty file".to_owned())),
+    }
+    let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for (n, line) in lines {
         let cells: Vec<&str> = line.split(',').collect();
-        if cells.len() != fields {
-            return Err(err(
-                n,
-                format!("expected {fields} fields, found {}", cells.len()),
-            ));
-        }
-        let (id, address) = (cells[id_at], cells[address_at]);
+        let &[id, symbol, name, address, status] = cells.as_slice() else {
+            return Err(err(n, format!("expected 5 fields, found {}", cells.len())));
+        };
         if !is_valid_id(id) {
             return Err(err(n, format!("invalid id {:?}", clean_text(id))));
         }
         if !is_valid_address(address) {
             return Err(err(n, format!("invalid address {:?}", clean_text(address))));
         }
-        out.push(Entry {
+        let status = match status {
+            "active" => CoinStatus::Active,
+            "inactive" => CoinStatus::Inactive,
+            other => return Err(err(n, format!("invalid status {:?}", clean_text(other)))),
+        };
+        if !seen.insert(address) {
+            return Err(err(n, "address repeated".to_owned()));
+        }
+        out.push(Candidate {
             id: id.to_owned(),
-            symbol: cells[symbol_at].to_owned(),
+            symbol: symbol.to_owned(),
+            name: name.to_owned(),
             address: address.to_owned(),
+            status,
         });
+    }
+    Ok(out)
+}
+
+/// Rules of the monthly ranking.
+#[derive(Debug, Clone, Copy)]
+pub struct MonthlyRules {
+    /// Tokens kept each month, most volume first.
+    pub size: usize,
+    /// Days before the month whose volume is summed.
+    pub window_days: u64,
+    /// Least days with trades inside that window.
+    pub min_days: usize,
+    /// Least dollar volume summed over the window.
+    pub min_volume_usd: f64,
+    /// Days before the month used to spot a pegged price.
+    pub peg_window_days: u64,
+}
+
+impl Default for MonthlyRules {
+    fn default() -> Self {
+        Self {
+            size: 100,
+            window_days: 30,
+            min_days: 25,
+            min_volume_usd: 1_500_000.0,
+            peg_window_days: 90,
+        }
+    }
+}
+
+/// One token selected for one month.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MonthEntry {
+    pub month: YearMonth,
+    pub rank: usize,
+    pub address: String,
+    /// Dollar volume of the Solana pools summed over the window.
+    pub volume_usd: f64,
+    /// Days with trades inside the window.
+    pub days: usize,
+}
+
+/// The monthly universe and the tokens dropped for a pegged price (with
+/// the first month it was seen).
+#[derive(Debug, Clone, Default)]
+pub struct Monthly {
+    pub entries: Vec<MonthEntry>,
+    pub pegged: BTreeMap<String, YearMonth>,
+}
+
+fn month_start_ms(month: YearMonth) -> Option<i64> {
+    Some(
+        NaiveDate::from_ymd_opt(month.year(), month.month(), 1)?
+            .and_hms_opt(0, 0, 0)?
+            .and_utc()
+            .timestamp_millis(),
+    )
+}
+
+fn days_before_ms(month: YearMonth, days: u64) -> Option<i64> {
+    Some(
+        NaiveDate::from_ymd_opt(month.year(), month.month(), 1)?
+            .checked_sub_days(Days::new(days))?
+            .and_hms_opt(0, 0, 0)?
+            .and_utc()
+            .timestamp_millis(),
+    )
+}
+
+fn between(bars: &[Bar], from_ms: i64, until_ms: i64) -> &[Bar] {
+    let start = bars.partition_point(|b| b.open_time_ms < from_ms);
+    let end = bars.partition_point(|b| b.open_time_ms < until_ms);
+    &bars[start..end.max(start)]
+}
+
+/// True when the median absolute daily move of the closes is below 0.2%
+/// (dollar, gold or other pegged tokens the exclusion list missed).
+#[must_use]
+pub fn looks_pegged(bars: &[Bar]) -> bool {
+    let mut moves: Vec<f64> = bars
+        .windows(2)
+        .filter_map(|pair| {
+            let [a, b] = pair else {
+                return None;
+            };
+            (a.close > 0.0 && b.close > 0.0).then(|| (b.close / a.close).ln().abs())
+        })
+        .collect();
+    if moves.len() < PEG_MIN_MOVES {
+        return false;
+    }
+    moves.sort_by(f64::total_cmp);
+    moves[moves.len() / 2] < PEG_MAX_MEDIAN_MOVE
+}
+
+/// Months to rank: from the month after the first candle to the month after
+/// the last one (the last month is the live universe).
+#[must_use]
+pub fn month_range(series: &BTreeMap<String, Vec<Bar>>) -> Vec<YearMonth> {
+    let first = series
+        .values()
+        .filter_map(|b| b.first().map(|x| x.open_time_ms))
+        .min();
+    let last = series
+        .values()
+        .filter_map(|b| b.last().map(|x| x.open_time_ms))
+        .max();
+    let to_month = |ms: i64| {
+        let date = chrono::DateTime::from_timestamp_millis(ms)?.date_naive();
+        YearMonth::new(
+            chrono::Datelike::year(&date),
+            chrono::Datelike::month(&date),
+        )
+        .ok()
+    };
+    match (first.and_then(to_month), last.and_then(to_month)) {
+        (Some(a), Some(b)) => YearMonth::range_inclusive(a.following(), b.following()),
+        _ => Vec::new(),
+    }
+}
+
+/// Ranks the tokens by Solana DEX volume before each month and keeps the
+/// top ones. A token must have traded on the day before the month starts
+/// (so a token that stopped trading leaves the universe) and on at least
+/// `min_days` days of the window.
+#[must_use]
+pub fn build_monthly(
+    series: &BTreeMap<String, Vec<Bar>>,
+    months: &[YearMonth],
+    rules: MonthlyRules,
+) -> Monthly {
+    let mut out = Monthly::default();
+    for &month in months {
+        let (Some(start), Some(volume_from), Some(peg_from)) = (
+            month_start_ms(month),
+            days_before_ms(month, rules.window_days),
+            days_before_ms(month, rules.peg_window_days),
+        ) else {
+            continue;
+        };
+        let mut ranked: Vec<(f64, usize, &String)> = Vec::new();
+        for (address, bars) in series {
+            if out.pegged.contains_key(address) {
+                continue;
+            }
+            let window = between(bars, volume_from, start);
+            let traded_yesterday = window
+                .last()
+                .is_some_and(|b| b.open_time_ms == start - DAY_MS);
+            if !traded_yesterday || window.len() < rules.min_days {
+                continue;
+            }
+            if looks_pegged(between(bars, peg_from, start)) {
+                out.pegged.insert(address.clone(), month);
+                continue;
+            }
+            let volume: f64 = window.iter().map(|b| b.volume).sum();
+            if volume >= rules.min_volume_usd {
+                ranked.push((volume, window.len(), address));
+            }
+        }
+        ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.2.cmp(b.2)));
+        for (index, (volume, days, address)) in ranked.into_iter().take(rules.size).enumerate() {
+            out.entries.push(MonthEntry {
+                month,
+                rank: index + 1,
+                address: address.clone(),
+                volume_usd: volume,
+                days,
+            });
+        }
+    }
+    out
+}
+
+const MONTHLY_HEADER: &str = "month,rank,address,id,symbol,status,volume_usd_30d,days";
+
+/// The monthly universe file, with each token's id, symbol and status.
+#[must_use]
+pub fn monthly_csv(entries: &[MonthEntry], candidates: &[Candidate]) -> String {
+    let by_address: BTreeMap<&str, &Candidate> =
+        candidates.iter().map(|c| (c.address.as_str(), c)).collect();
+    let mut out = format!("{MONTHLY_HEADER}\n");
+    for e in entries {
+        let (id, symbol, status) = by_address
+            .get(e.address.as_str())
+            .map_or(("", String::new(), ""), |c| {
+                (c.id.as_str(), clean_text(&c.symbol), c.status.as_str())
+            });
+        let _ = writeln!(
+            out,
+            "{},{},{},{id},{symbol},{status},{:.0},{}",
+            e.month, e.rank, e.address, e.volume_usd, e.days
+        );
+    }
+    out
+}
+
+/// Reads [`monthly_csv`] output: the token addresses of each month.
+///
+/// # Errors
+///
+/// [`ListError`] for a wrong header, a bad month or a bad address.
+pub fn parse_monthly(
+    file: &str,
+    text: &str,
+) -> Result<BTreeMap<YearMonth, Vec<String>>, ListError> {
+    let err = |line: usize, reason: String| ListError {
+        file: file.to_owned(),
+        line,
+        reason,
+    };
+    let mut lines = data_lines(text);
+    match lines.next() {
+        Some((_, MONTHLY_HEADER)) => {}
+        Some((n, other)) => {
+            return Err(err(n, format!("unknown header {:?}", clean_text(other))));
+        }
+        None => return Err(err(1, "empty file".to_owned())),
+    }
+    let mut out: BTreeMap<YearMonth, Vec<String>> = BTreeMap::new();
+    for (n, line) in lines {
+        let cells: Vec<&str> = line.split(',').collect();
+        if cells.len() != 8 {
+            return Err(err(n, format!("expected 8 fields, found {}", cells.len())));
+        }
+        let month: YearMonth = cells[0]
+            .parse()
+            .map_err(|_| err(n, format!("invalid month {:?}", clean_text(cells[0]))))?;
+        if !is_valid_address(cells[2]) {
+            return Err(err(
+                n,
+                format!("invalid address {:?}", clean_text(cells[2])),
+            ));
+        }
+        out.entry(month).or_default().push(cells[2].to_owned());
     }
     Ok(out)
 }
@@ -328,17 +507,6 @@ mod tests {
     const C: &str = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm";
     const D: &str = "So11111111111111111111111111111111111111112";
 
-    fn market(id: &str, volume: f64) -> MarketCoin {
-        MarketCoin {
-            id: id.to_owned(),
-            symbol: id.to_owned(),
-            name: id.to_owned(),
-            rank: None,
-            market_cap: Some(1e9),
-            volume_24h: Some(volume),
-        }
-    }
-
     fn listed(id: &str, address: &str) -> ListedCoin {
         ListedCoin {
             id: id.to_owned(),
@@ -348,8 +516,44 @@ mod tests {
         }
     }
 
+    fn ym(s: &str) -> YearMonth {
+        s.parse().unwrap()
+    }
+
+    /// Daily bars from `first` to `last` (inclusive, as day numbers from
+    /// 1970-01-01), with a moving price unless `flat`.
+    fn bars(first: i64, last: i64, volume: f64, flat: bool) -> Vec<Bar> {
+        (first..=last)
+            .map(|d| {
+                let close = if flat {
+                    1.0
+                } else {
+                    1.0 + f64::from(u8::try_from(d % 7).unwrap()) * 0.05
+                };
+                Bar {
+                    open_time_ms: d * DAY_MS,
+                    open: close,
+                    high: close,
+                    low: close,
+                    close,
+                    volume,
+                }
+            })
+            .collect()
+    }
+
+    fn day(y: i32, m: u32, d: u32) -> i64 {
+        NaiveDate::from_ymd_opt(y, m, d)
+            .unwrap()
+            .and_hms_opt(0, 0, 0)
+            .unwrap()
+            .and_utc()
+            .timestamp_millis()
+            / DAY_MS
+    }
+
     #[test]
-    fn exclusions_parse_and_reject_bad_ids() {
+    fn exclusions_parse_ids_and_categories() {
         let mut ex = IdExclusions::parse(
             "# stable\nusd-coin\ncategory: stablecoins\n\nwrapped-solana # wsol\n",
         )
@@ -365,69 +569,128 @@ mod tests {
     }
 
     #[test]
-    fn select_applies_every_rule_in_order() {
-        let markets = [
-            market("solana", 1e10),
-            market("bonk", 5e7),
-            market("usd-coin", 1e9),
-            market("thin", 10.0),
-            market("bonk-copy", 1e6),
-            market("jup", 2e7),
-            market("bonk", 5e7),
-            market("wif", 3e7),
-        ];
-        let listed = [
-            listed("bonk", A),
-            listed("usd-coin", D),
-            listed("thin", C),
-            listed("bonk-copy", A),
-            listed("jup", B),
-            listed("wif", C),
-        ];
+    fn candidates_join_active_and_inactive_without_repeats() {
+        let active = [listed("bonk", A), listed("usd-coin", D)];
+        let inactive = [listed("dead", C), listed("bonk-old", A), listed("jup", B)];
         let ex = IdExclusions::parse("usd-coin").unwrap();
-        let rules = Rules {
+        let sel = candidates(&active, &inactive, &ex);
+        let ids: Vec<&str> = sel.candidates.iter().map(|c| c.id.as_str()).collect();
+        assert_eq!(ids, ["bonk", "dead", "jup"]);
+        assert_eq!(sel.candidates[1].status, CoinStatus::Inactive);
+        assert_eq!(sel.excluded, 1);
+        assert_eq!(sel.same_address, 1);
+    }
+
+    #[test]
+    fn candidates_file_round_trips_and_rejects_bad_lines() {
+        let sel = candidates(
+            &[listed("bonk", A)],
+            &[listed("dead", C)],
+            &IdExclusions::default(),
+        );
+        let text = candidates_csv(&sel.candidates, "2026-12-05");
+        assert_eq!(parse_candidates("c.csv", &text).unwrap(), sel.candidates);
+        let bad = |line: &str| format!("{CANDIDATES_HEADER}\n{line}\n");
+        for line in [
+            "bonk,b,B,../etc,active",
+            "Bonk,b,B,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,active",
+            "bonk,b,B,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,alive",
+            "bonk,b,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,active",
+        ] {
+            assert_eq!(parse_candidates("c.csv", &bad(line)).unwrap_err().line, 2);
+        }
+        let twice = format!("{CANDIDATES_HEADER}\nbonk,b,B,{A},active\nother,o,O,{A},inactive\n");
+        assert_eq!(parse_candidates("c.csv", &twice).unwrap_err().line, 3);
+        assert!(parse_candidates("c.csv", "a,b\n").is_err());
+    }
+
+    #[test]
+    fn pegged_needs_enough_flat_days() {
+        assert!(looks_pegged(&bars(0, 40, 1.0, true)));
+        assert!(!looks_pegged(&bars(0, 10, 1.0, true)));
+        assert!(!looks_pegged(&bars(0, 40, 1.0, false)));
+    }
+
+    #[test]
+    fn monthly_ranks_by_volume_and_drops_dead_thin_and_pegged_tokens() {
+        let jan = day(2024, 1, 1);
+        let feb = day(2024, 2, 1);
+        let mut series = BTreeMap::new();
+        // Big and alive through both months.
+        series.insert(A.to_owned(), bars(jan - 120, feb + 10, 100_000.0, false));
+        // Smaller, alive.
+        series.insert(B.to_owned(), bars(jan - 120, feb + 10, 60_000.0, false));
+        // Dies on 2024-01-10: in January, out in February.
+        series.insert(C.to_owned(), bars(jan - 120, jan + 9, 500_000.0, false));
+        // Pegged dollar: never ranked.
+        series.insert(D.to_owned(), bars(jan - 120, feb + 10, 900_000.0, true));
+        let rules = MonthlyRules {
             size: 2,
-            min_volume_usd: 100_000.0,
+            ..MonthlyRules::default()
         };
-        let sel = select(&markets, &listed, &ex, rules);
-        let ids: Vec<&str> = sel.tokens.iter().map(|t| t.id.as_str()).collect();
-        assert_eq!(ids, ["bonk", "jup"]);
-        assert_eq!(sel.tokens[1].rank, 2);
-        assert_eq!(sel.tokens[1].address, B);
-        assert_eq!(sel.skipped[&Skip::NoAddress], 1);
-        assert_eq!(sel.skipped[&Skip::Excluded], 1);
-        assert_eq!(sel.skipped[&Skip::LowVolume], 1);
-        assert_eq!(sel.skipped[&Skip::SameAddress], 1);
-        assert_eq!(sel.skipped[&Skip::OverSize], 1);
+        let monthly = build_monthly(&series, &[ym("2024-01"), ym("2024-02")], rules);
+        let of = |m: &str| -> Vec<&str> {
+            monthly
+                .entries
+                .iter()
+                .filter(|e| e.month == ym(m))
+                .map(|e| e.address.as_str())
+                .collect()
+        };
+        // January: C has the most volume, then A (B is past the size).
+        assert_eq!(of("2024-01"), [C, A]);
+        // February: C stopped trading, B comes in.
+        assert_eq!(of("2024-02"), [A, B]);
+        assert_eq!(monthly.pegged.get(D), Some(&ym("2024-01")));
+        let a = &monthly.entries[1];
+        assert_eq!(a.days, 30);
+        assert_eq!(a.volume_usd, 3_000_000.0);
     }
 
     #[test]
-    fn universe_file_round_trips() {
-        let tokens = vec![Token {
+    fn monthly_needs_minimum_volume_and_days() {
+        let jan = day(2024, 1, 1);
+        let mut series = BTreeMap::new();
+        // $40k a day: $1.2M in 30 days, under the $1.5M minimum.
+        series.insert(A.to_owned(), bars(jan - 60, jan + 5, 40_000.0, false));
+        // Only 20 days before January.
+        series.insert(B.to_owned(), bars(jan - 20, jan + 5, 900_000.0, false));
+        let monthly = build_monthly(&series, &[ym("2024-01")], MonthlyRules::default());
+        assert!(monthly.entries.is_empty());
+    }
+
+    #[test]
+    fn month_range_runs_to_the_month_after_the_last_candle() {
+        let mut series = BTreeMap::new();
+        series.insert(
+            A.to_owned(),
+            bars(day(2023, 11, 15), day(2024, 1, 3), 1.0, false),
+        );
+        let months = month_range(&series);
+        assert_eq!(months.first(), Some(&ym("2023-12")));
+        assert_eq!(months.last(), Some(&ym("2024-02")));
+    }
+
+    #[test]
+    fn monthly_file_round_trips() {
+        let entries = vec![MonthEntry {
+            month: ym("2024-01"),
             rank: 1,
-            id: "bonk".to_owned(),
-            symbol: "bonk".to_owned(),
-            name: "Bonk, the dog".to_owned(),
             address: A.to_owned(),
-            market_cap_usd: None,
-            volume_24h_usd: 1234.6,
+            volume_usd: 3_000_000.4,
+            days: 30,
         }];
-        let text = universe_csv(&tokens, "2026-12-04");
-        assert!(text.contains("Bonk the dog"));
-        assert!(text.contains(",,1235\n"));
-        let back = parse_list("u.csv", &text).unwrap();
-        assert_eq!(back[0].id, "bonk");
-        assert_eq!(back[0].address, A);
-    }
-
-    #[test]
-    fn inactive_file_round_trips_and_bad_lines_fail() {
-        let text = inactive_csv(&[listed("dead-coin", C)], "2026-12-04");
-        let back = parse_list("i.csv", &text).unwrap();
-        assert_eq!(back[0].symbol, "dead-coin");
-        let bad = format!("{INACTIVE_HEADER}\ndead-coin,x,y,../etc\n");
-        assert_eq!(parse_list("i.csv", &bad).unwrap_err().line, 2);
-        assert!(parse_list("i.csv", "a,b\n").is_err());
-        assert!(parse_list("i.csv", "").is_err());
+        let cands = candidates(&[listed("bonk", A)], &[], &IdExclusions::default()).candidates;
+        let text = monthly_csv(&entries, &cands);
+        assert!(text.contains(",bonk,bonk,active,3000000,30\n"));
+        let back = parse_monthly("m.csv", &text).unwrap();
+        assert_eq!(back[&ym("2024-01")], [A]);
+        assert!(
+            parse_monthly(
+                "m.csv",
+                &format!("{MONTHLY_HEADER}\n2024-13,1,{A},x,x,active,1,1\n")
+            )
+            .is_err()
+        );
     }
 }
