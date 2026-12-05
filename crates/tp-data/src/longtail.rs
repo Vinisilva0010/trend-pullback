@@ -5,11 +5,13 @@
 //!    alive (`active`) or no longer tracked (`inactive`), minus the
 //!    exclusion list (dollar, gold and stock tokens, staked or wrapped SOL,
 //!    bridged majors). Written to `config/longtail_candidates.csv`.
-//! 2. Monthly universe: at the start of each month, the candidates are
-//!    ranked by the dollar volume of their Solana DEX pools in the 30 days
-//!    before; the largest ones that traded on most of those days make that
-//!    month's universe. A token whose main market is outside Solana has
-//!    little volume in Solana pools and stays out on its own.
+//!    Each candidate carries the chain CoinGecko says it was issued on; only
+//!    tokens issued on Solana (`platform` = `solana`) are studied, so a
+//!    bridged copy of a coin from another chain stays out.
+//! 2. Monthly universe: at the start of each month, the Solana tokens are
+//!    ranked by their total dollar volume (every market CoinGecko tracks) in
+//!    the 30 days before; the largest ones that traded on most of those days
+//!    make that month's universe.
 //!
 //! Limit: a token that CoinGecko never listed is not a candidate.
 
@@ -123,6 +125,23 @@ pub struct Candidate {
     pub name: String,
     pub address: String,
     pub status: CoinStatus,
+    /// Chain the coin was issued on (`solana`, another CoinGecko platform
+    /// id, `native` for the coin of its own chain, `unknown` when not looked
+    /// up).
+    pub platform: String,
+}
+
+/// Platform value before the coin is looked up.
+pub const UNKNOWN_PLATFORM: &str = "unknown";
+/// Platform value of a coin that is the native coin of its chain.
+pub const NATIVE_PLATFORM: &str = "native";
+
+impl Candidate {
+    /// True for a token issued on Solana.
+    #[must_use]
+    pub fn issued_on_solana(&self) -> bool {
+        self.platform == "solana"
+    }
 }
 
 /// Candidates and what was left out.
@@ -164,12 +183,13 @@ pub fn candidates(
             name: coin.name.clone(),
             address: coin.address.clone(),
             status,
+            platform: UNKNOWN_PLATFORM.to_owned(),
         });
     }
     out
 }
 
-const CANDIDATES_HEADER: &str = "id,symbol,name,address,status";
+const CANDIDATES_HEADER: &str = "id,symbol,name,address,status,platform";
 
 /// The candidates file: a `#` line with the date and the source, then one
 /// coin per line.
@@ -181,12 +201,13 @@ pub fn candidates_csv(candidates: &[Candidate], generated_on: &str) -> String {
     for c in candidates {
         let _ = writeln!(
             out,
-            "{},{},{},{},{}",
+            "{},{},{},{},{},{}",
             c.id,
             clean_text(&c.symbol),
             clean_text(&c.name),
             c.address,
-            c.status.as_str()
+            c.status.as_str(),
+            c.platform
         );
     }
     out
@@ -232,8 +253,8 @@ pub fn parse_candidates(file: &str, text: &str) -> Result<Vec<Candidate>, ListEr
     let mut out = Vec::new();
     for (n, line) in lines {
         let cells: Vec<&str> = line.split(',').collect();
-        let &[id, symbol, name, address, status] = cells.as_slice() else {
-            return Err(err(n, format!("expected 5 fields, found {}", cells.len())));
+        let &[id, symbol, name, address, status, platform] = cells.as_slice() else {
+            return Err(err(n, format!("expected 6 fields, found {}", cells.len())));
         };
         if !is_valid_id(id) {
             return Err(err(n, format!("invalid id {:?}", clean_text(id))));
@@ -246,6 +267,12 @@ pub fn parse_candidates(file: &str, text: &str) -> Result<Vec<Candidate>, ListEr
             "inactive" => CoinStatus::Inactive,
             other => return Err(err(n, format!("invalid status {:?}", clean_text(other)))),
         };
+        if !is_valid_id(platform) {
+            return Err(err(
+                n,
+                format!("invalid platform {:?}", clean_text(platform)),
+            ));
+        }
         if !seen.insert(address) {
             return Err(err(n, "address repeated".to_owned()));
         }
@@ -255,6 +282,7 @@ pub fn parse_candidates(file: &str, text: &str) -> Result<Vec<Candidate>, ListEr
             name: name.to_owned(),
             address: address.to_owned(),
             status,
+            platform: platform.to_owned(),
         });
     }
     Ok(out)
@@ -292,8 +320,9 @@ impl Default for MonthlyRules {
 pub struct MonthEntry {
     pub month: YearMonth,
     pub rank: usize,
-    pub address: String,
-    /// Dollar volume of the Solana pools summed over the window.
+    /// CoinGecko coin id.
+    pub id: String,
+    /// Total dollar volume (every market) summed over the window.
     pub volume_usd: f64,
     /// Days with trades inside the window.
     pub days: usize,
@@ -378,8 +407,8 @@ pub fn month_range(series: &BTreeMap<String, Vec<Bar>>) -> Vec<YearMonth> {
     }
 }
 
-/// Ranks the tokens by Solana DEX volume before each month and keeps the
-/// top ones. A token must have traded on the day before the month starts
+/// Ranks the coins (`series` keyed by coin id) by dollar volume before each
+/// month and keeps the top ones. A token must have traded on the day before the month starts
 /// (so a token that stopped trading leaves the universe) and on at least
 /// `min_days` days of the window.
 #[must_use]
@@ -398,8 +427,8 @@ pub fn build_monthly(
             continue;
         };
         let mut ranked: Vec<(f64, usize, &String)> = Vec::new();
-        for (address, bars) in series {
-            if out.pegged.contains_key(address) {
+        for (id, bars) in series {
+            if out.pegged.contains_key(id) {
                 continue;
             }
             let window = between(bars, volume_from, start);
@@ -410,20 +439,20 @@ pub fn build_monthly(
                 continue;
             }
             if looks_pegged(between(bars, peg_from, start)) {
-                out.pegged.insert(address.clone(), month);
+                out.pegged.insert(id.clone(), month);
                 continue;
             }
             let volume: f64 = window.iter().map(|b| b.volume).sum();
             if volume >= rules.min_volume_usd {
-                ranked.push((volume, window.len(), address));
+                ranked.push((volume, window.len(), id));
             }
         }
         ranked.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.2.cmp(b.2)));
-        for (index, (volume, days, address)) in ranked.into_iter().take(rules.size).enumerate() {
+        for (index, (volume, days, id)) in ranked.into_iter().take(rules.size).enumerate() {
             out.entries.push(MonthEntry {
                 month,
                 rank: index + 1,
-                address: address.clone(),
+                id: id.clone(),
                 volume_usd: volume,
                 days,
             });
@@ -432,30 +461,29 @@ pub fn build_monthly(
     out
 }
 
-const MONTHLY_HEADER: &str = "month,rank,address,id,symbol,status,volume_usd_30d,days";
+const MONTHLY_HEADER: &str = "month,rank,id,symbol,address,status,volume_usd_30d,days";
 
 /// The monthly universe file, with each token's id, symbol and status.
 #[must_use]
 pub fn monthly_csv(entries: &[MonthEntry], candidates: &[Candidate]) -> String {
-    let by_address: BTreeMap<&str, &Candidate> =
-        candidates.iter().map(|c| (c.address.as_str(), c)).collect();
+    let by_id: BTreeMap<&str, &Candidate> = candidates.iter().map(|c| (c.id.as_str(), c)).collect();
     let mut out = format!("{MONTHLY_HEADER}\n");
     for e in entries {
-        let (id, symbol, status) = by_address
-            .get(e.address.as_str())
-            .map_or(("", String::new(), ""), |c| {
-                (c.id.as_str(), clean_text(&c.symbol), c.status.as_str())
+        let (symbol, address, status) = by_id
+            .get(e.id.as_str())
+            .map_or((String::new(), "", ""), |c| {
+                (clean_text(&c.symbol), c.address.as_str(), c.status.as_str())
             });
         let _ = writeln!(
             out,
-            "{},{},{},{id},{symbol},{status},{:.0},{}",
-            e.month, e.rank, e.address, e.volume_usd, e.days
+            "{},{},{},{symbol},{address},{status},{:.0},{}",
+            e.month, e.rank, e.id, e.volume_usd, e.days
         );
     }
     out
 }
 
-/// Reads [`monthly_csv`] output: the token addresses of each month.
+/// Reads [`monthly_csv`] output: the coin ids of each month, by rank.
 ///
 /// # Errors
 ///
@@ -486,11 +514,8 @@ pub fn parse_monthly(
         let month: YearMonth = cells[0]
             .parse()
             .map_err(|_| err(n, format!("invalid month {:?}", clean_text(cells[0]))))?;
-        if !is_valid_address(cells[2]) {
-            return Err(err(
-                n,
-                format!("invalid address {:?}", clean_text(cells[2])),
-            ));
+        if !is_valid_id(cells[2]) {
+            return Err(err(n, format!("invalid id {:?}", clean_text(cells[2]))));
         }
         out.entry(month).or_default().push(cells[2].to_owned());
     }
@@ -582,24 +607,37 @@ mod tests {
     }
 
     #[test]
+    fn candidates_start_with_an_unknown_platform() {
+        let sel = candidates(&[listed("bonk", A)], &[], &IdExclusions::default());
+        assert_eq!(sel.candidates[0].platform, UNKNOWN_PLATFORM);
+        assert!(!sel.candidates[0].issued_on_solana());
+    }
+
+    #[test]
     fn candidates_file_round_trips_and_rejects_bad_lines() {
-        let sel = candidates(
+        let mut sel = candidates(
             &[listed("bonk", A)],
             &[listed("dead", C)],
             &IdExclusions::default(),
         );
+        sel.candidates[0].platform = "solana".to_owned();
         let text = candidates_csv(&sel.candidates, "2026-12-05");
-        assert_eq!(parse_candidates("c.csv", &text).unwrap(), sel.candidates);
+        let back = parse_candidates("c.csv", &text).unwrap();
+        assert_eq!(back, sel.candidates);
+        assert!(back[0].issued_on_solana());
         let bad = |line: &str| format!("{CANDIDATES_HEADER}\n{line}\n");
         for line in [
-            "bonk,b,B,../etc,active",
-            "Bonk,b,B,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,active",
-            "bonk,b,B,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,alive",
-            "bonk,b,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,active",
+            "bonk,b,B,../etc,active,solana",
+            "Bonk,b,B,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,active,solana",
+            "bonk,b,B,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,alive,solana",
+            "bonk,b,B,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,active,Sol Ana",
+            "bonk,b,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,active,solana",
         ] {
             assert_eq!(parse_candidates("c.csv", &bad(line)).unwrap_err().line, 2);
         }
-        let twice = format!("{CANDIDATES_HEADER}\nbonk,b,B,{A},active\nother,o,O,{A},inactive\n");
+        let twice = format!(
+            "{CANDIDATES_HEADER}\nbonk,b,B,{A},active,solana\nother,o,O,{A},inactive,solana\n"
+        );
         assert_eq!(parse_candidates("c.csv", &twice).unwrap_err().line, 3);
         assert!(parse_candidates("c.csv", "a,b\n").is_err());
     }
@@ -634,7 +672,7 @@ mod tests {
                 .entries
                 .iter()
                 .filter(|e| e.month == ym(m))
-                .map(|e| e.address.as_str())
+                .map(|e| e.id.as_str())
                 .collect()
         };
         // January: C has the most volume, then A (B is past the size).
@@ -676,21 +714,20 @@ mod tests {
         let entries = vec![MonthEntry {
             month: ym("2024-01"),
             rank: 1,
-            address: A.to_owned(),
+            id: "bonk".to_owned(),
             volume_usd: 3_000_000.4,
             days: 30,
         }];
         let cands = candidates(&[listed("bonk", A)], &[], &IdExclusions::default()).candidates;
         let text = monthly_csv(&entries, &cands);
-        assert!(text.contains(",bonk,bonk,active,3000000,30\n"));
+        assert!(text.contains(&format!("2024-01,1,bonk,bonk,{A},active,3000000,30\n")));
         let back = parse_monthly("m.csv", &text).unwrap();
-        assert_eq!(back[&ym("2024-01")], [A]);
-        assert!(
-            parse_monthly(
-                "m.csv",
-                &format!("{MONTHLY_HEADER}\n2024-13,1,{A},x,x,active,1,1\n")
-            )
-            .is_err()
-        );
+        assert_eq!(back[&ym("2024-01")], ["bonk"]);
+        for bad in [
+            format!("{MONTHLY_HEADER}\n2024-13,1,bonk,x,{A},active,1,1\n"),
+            format!("{MONTHLY_HEADER}\n2024-01,1,Bad Id,x,{A},active,1,1\n"),
+        ] {
+            assert!(parse_monthly("m.csv", &bad).is_err());
+        }
     }
 }

@@ -1,6 +1,7 @@
 //! Market data download, verification, cleaning and point-in-time universes.
 
 pub mod binance;
+pub mod coin_history;
 pub mod coingecko;
 pub mod dashboard;
 pub mod earnings;

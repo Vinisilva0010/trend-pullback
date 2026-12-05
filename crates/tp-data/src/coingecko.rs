@@ -1,7 +1,12 @@
 //! CoinGecko API with a paid key (the Analyst plan given to the Long Tail
 //! hackathon entrants): the Solana token list, market data, and onchain daily
-//! candles of a token (every DEX pool of the token together), plus a local
-//! candle store under `data/coingecko/`.
+//! candles of a token, plus a local candle store under `data/coingecko/`.
+//!
+//! The onchain token candles come from the token's most liquid pool of today
+//! only, so a token whose liquidity moved to a newer pool loses the older
+//! history and the volume is that of one pool. The studies use the coin
+//! history of [`crate::coin_history`] instead; these candles serve the live
+//! price and liquidity of the pool a trade would use.
 //!
 //! The key is read from `COINGECKO_API_KEY` (process environment first, then
 //! `.env`), is sent only in the `x-cg-pro-api-key` header, never in a URL,
@@ -403,7 +408,7 @@ impl Client {
 
     /// GET `path` (with its query) and return the body. Retries 429 and
     /// server errors with a growing wait.
-    async fn get_text(&self, path: &str) -> Result<String, CoinGeckoError> {
+    pub(crate) async fn get_text(&self, path: &str) -> Result<String, CoinGeckoError> {
         let url = format!("{}{path}", self.base);
         let mut wait = 2;
         for attempt in 1..=TRIES {
@@ -424,6 +429,25 @@ impl Client {
                     .map_err(|e| CoinGeckoError::Fetch(e.without_url().to_string()));
             }
             let retry = status.as_u16() == 429 || status.is_server_error();
+            if status.as_u16() == 400 {
+                // A refused request says why (a range too long, a bad id).
+                let body = response.text().await.unwrap_or_default();
+                let why = serde_json::from_str::<Value>(&body)
+                    .ok()
+                    .and_then(|v| {
+                        v.pointer("/status/error_message")
+                            .or_else(|| v.get("error"))
+                            .and_then(Value::as_str)
+                            .map(|m| {
+                                m.chars()
+                                    .filter(|c| !c.is_control())
+                                    .take(160)
+                                    .collect::<String>()
+                            })
+                    })
+                    .unwrap_or_default();
+                return Err(CoinGeckoError::Format(format!("HTTP 400 {why}")));
+            }
             if !retry || attempt == TRIES {
                 return Err(CoinGeckoError::Status(status.as_u16()));
             }
@@ -510,7 +534,7 @@ impl Client {
         Ok(out)
     }
 
-    /// One page of daily candles of a token (every pool together), in USD,
+    /// One page of daily candles of a token (its most liquid pool), in USD,
     /// ending before `before_s` (Unix seconds) when given.
     ///
     /// # Errors
@@ -549,7 +573,7 @@ fn store_path(dir: &Path, address: &str) -> Result<PathBuf, CoinGeckoError> {
     }
 }
 
-fn store_err(path: &Path, reason: impl std::fmt::Display) -> CoinGeckoError {
+pub(crate) fn store_err(path: &Path, reason: impl std::fmt::Display) -> CoinGeckoError {
     CoinGeckoError::Store {
         path: path.display().to_string(),
         reason: reason.to_string(),
