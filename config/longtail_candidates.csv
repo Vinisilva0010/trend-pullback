@@ -1,4 +1,4 @@
-# generated 2026-12-05 from CoinGecko /coins/list?include_platform=true, active and inactive (Data by CoinGecko API)
+# generated 2026-12-06 from CoinGecko /coins/list?include_platform=true, active and inactive (Data by CoinGecko API)
 id,symbol,name,address,status,platform
 -5,🟥🟩,🟥🟪🟦🟩🟨🟧,HwPtbFpd3VTe3tfyosoVtPf9WPuSk5gAKkN5xp6Npump,active,solana
 -6,,,9qriMjPPAJTMCtfQnz7Mo9BsV2jAWTr2ff7yc3JWpump,active,solana
@@ -543,7 +543,6 @@ bagwork-2,bagwork,Bagwork,5NhN6zzDkzwXFGPFqtpTopV4ttBeZ6CWy1oRL9Rkpump,active,so
 baked,baked,Baked,CQbXk942c6GPcRwtZ2WMFP5JcQ9NqbXtb8jUewBi7GoT,active,solana
 baker-hughes-xstock,bkrx,Baker Hughes xStock,XsBE7iAzaJEBpSwG5JZ7zQTWNgTaerweBy7nJCachaJ,active,arbitrum-one
 bakkt,bakkt,BAKKT,Hz4CJCpZky4YD75Zs2R2nBjP5wY6tYbraaT2hVZCpump,active,solana
-bakso,bakso,BAKSO,FqnqT1GKi8S4Gyk5wnSKvJjXW48HqGtKJt9WS4o2pump,active,solana
 ball-xstock,ballx,Ball xStock,Xsy9RdWC26fp8c84BB2SD4eE74vG1478YKjxAwjRRQY,active,arbitrum-one
 ballerina-cappuccina-2,ballerina,Ballerina Cappuccina,8wdL6Htn346sjpmosDm3gCJXkDbWBbeCc3LmYRNApump,active,solana
 ballerina-cappuccina-3,ballerina,Ballerina Cappuccina,C2T1CBTjajVGnHvVz5sFbw2JBq7ZtqUD63HGq4Cwpump,active,solana
@@ -557,7 +556,6 @@ banana-for-scale,banana,Banana for Scale,FuQASH8ps9NPeDu4h3rVtMBygKYoSiSTZ4uSiA5
 banana-tape-wall,btw,Banana Tape Wall,4ytpZgVoNB66bFs6NRCUaAVsLdtYk2fHq4U92Jnjpump,active,solana
 bananacat-sol,bcat,BananaCat (Sol),31GUGbRSct8MsJJnditGy98xMxowq58sFsZ9CGQRMLT8,active,solana
 bandforband-fun,band,bandforband.fun,5ngVCYuaNwDDcQd5nhbPi7PrqrUFZRQs1DN3i9Lspump,active,solana
-bane,$bane,bane,BMocPvavt5CLXvJpQohTRbg17WhPMfkFxibHEQpSpump,active,solana
 bangchain-ai,bangchain,BangChain AI,8SVVCGzYwnAkDwwvc5fSHZdCenUyhPccnGirWecVpump,active,solana
 banjo,banjo,Banjo,HmRpmbeGosahTzChmTmKzFHR5SmgSgXFAXKumajgpump,active,solana
 bank-of-china-xstock,bankcx,Bank Of China xStock,Xs3uhDYpQGfkeZ7rrzQgmozWQHC5uDLUa6iAN65qHM1,active,arbitrum-one
@@ -797,7 +795,6 @@ boop-2,boop,Boop,2HrZ5R18H48b8ptL3n8N5zX65zDB4o2cMCHcP3QfSfye,active,arbitrum-on
 boop-4,boop,BOOP,boopkpWqe68MSxLqBGogs8ZbUDN4GXaLhFwNP7mpP1i,active,solana
 boopa,boopa,Boopa,JmMRbLcKgNCu17yHZDAn4strE5NjmWJ4pCeJ7s7boop,active,solana
 boopi,boopi,BOOPI,7fodN5Vn21kZdGfvA178ZNctqsZ2kCGVRHfFNEkboop,active,solana
-booty,booty,BOOTY,bootyAfCh1eSQeKhFaDjN9Pu6zwPmAoQPoJWVuPasjJ,active,solana
 bop,bop,Bop,527PdUTGwcFxVEMXt8tyRJA1nYbVedgSiSfh4s2LWTWz,active,solana
 bop-cat,bop,Bop Cat,F5hqdbykXuksp8P78CAZenSvpPShAYKrP2U2MiZMdgFN,active,solana
 bopdog,bopdog,bopdog,BZ8SLQP9zCK93zUdYj7XzUKHgVj71PCBXVYKtVSLpump,active,solana
@@ -847,7 +844,6 @@ bridgebio-pharma-xstock,bbiox,BridgeBio Pharma xStock,XsbJzb2V963yBoCKjRJqSLbNUe
 brimfable,brim,BrimFable,9smMJxtru37j29w7pfcQZfpKXdsUohuDXqHFaLJcpump,active,solana
 bristol-myers-squibb-xstock,bmyx,Bristol-Myers Squibb xStock,Xsa3dm4UT6TdzPJV75UiuGUeGywYUnfSNhsV5nHPZEu,active,arbitrum-one
 brix-gaming,brix,Brix Gaming,BriXYhFVy3aXLiuVUfeG6ZMwHvifJLtxSuS5zgozDnAJ,active,solana
-bro-3,bro,Bro,BdDUwvG4ozPFi7mR8RACmdgKztTJ9ZGFHvofD7ubpump,active,solana
 bro-4,bro,bro,8wbxHYCKbGimALpDvNkxcvzGm1tAG4GN69Jzfejtpump,active,solana
 bro-the-cat,bro,Bro the cat,33rVymHHPxfMvg4EHKBRF3h8a37cG7Et3eQWZzAkpump,active,solana
 broadridge-financial-solutions-xstock,brx,Broadridge Financial Solutions xStock,XsvEMALzsRVnPED4KEAd7pivT5ho9vgqzqZxQxNBkWW,active,arbitrum-one
@@ -1394,7 +1390,6 @@ cupsey,cupsey,CUPSEY [OLD],5PsnNwPmMtsGZgG6ZqMoDJJi28BR5xpAotXHHiQhpump,active,s
 cupsey-2,cupsey,CUPSEY,6NwarBvDkXhByqVp2Qkq5i9XbtA2B3Bwe8SWGu9vpump,active,solana
 cupsey-wif-trump-hat,cupsey2028,Cupsey Wif Trump Hat,7LRpiiDzNVRdxfatA5T1iGvQmPUP46pMkpfGnqYWpump,active,solana
 curetopia,cures,Curetopia,9qU3LmwKJKT2DJeGPihyTP2jc6pC7ij3hPFeyJVzuksN,active,solana
-curly,curly,Curly,4gWDfyqELKDoVv1xv3NczHEpMgWDg5kDXZMHmvsypump,active,solana
 cursed-smiley,verity,Cursed Smiley,3nTmaNvUd12oEd52rsjc8hZLqSjRm1yoEtCnZBDRpump,active,solana
 curtiss-wright-xstock,cwx,Curtiss-Wright xStock,XsWCYadcnfTLH3W8sBbJZepwotUkfV1qg7QQmzVo8M8,active,arbitrum-one
 cvs-health-xstock,cvsx,CVS Health xStock,XsKWyokwxJfb5aVBfDJYGte4wk2NPMNFo6SivouPeSy,active,arbitrum-one
@@ -1689,7 +1684,6 @@ dte-energy-xstock,dtex,DTE Energy xStock,XsVK4gk4X1ANBSKF9DGjy9WseKhBfMUuEmP8v7J
 dubcat,dubcat,Dubcat,7woCERDM7WV4XaBLfdGwvHBX3EJHQqp8XjArrgSFKkpL,active,solana
 duck-ai,dcai,Ducky Capital AI,DUCK4JNpgd6SziPDLKP7fogV5KQsAg6Hdx5MCwwYAYuF,active,solana
 duck-the-doug,doug,Doug the Duck,BavuJ8bntC79A8aHTxQi1EUhcCnqvEU8KSBE4sVCAaHc,active,solana
-ducky-3,ducky,DUCKY,97TgtAnya3WC6fDRhzeeV7B5ngLnemP6YFjxnxYxY8ng,active,binance-smart-chain
 duh-2,duh,duh,ngwxpGYdkauMcxLFrNTKp8qBgK7JV53zVvd7F2spump,active,solana
 duk-2,duk,duk,DG2EJSEtPBge5F7zBCTZG78p27LTCiq8tUkJ39qupump,active,solana
 duk-on-sol,duk,duk,A2khRbhRJNrAEHj95htivC4cR4VbJwfssDH5FPPbP4m9,active,solana
@@ -1739,7 +1733,6 @@ eigencode,code,EIGENCODE,Fc7tEqyfHPoWQXdiAqx62d7WeuH7Zq1DHwa2ihDpump,active,sola
 eitherway,either,Eitherway,HmBdm8vbisABUjkxms6ZUnoaXbfwFM6ymxShWfAENaoi,active,solana
 ekos,ekos,EKOS,CwubepDFJndzSKFmAMAm9u8Xx3PrizAwSq8hcGimpump,active,solana
 ekstra-ai,xtra,Ekstra AI,HMGi31oKgTc2pFvUvrFM5Qm12s5XEGkoPTNiN35ppump,active,solana
-el-dorito,dorito,El Dorito,FgWto1nfArQTpg3o74sYkti753caPfHNXHG8CkedDpMg,active,solana
 el-gato,elgato,el gato,F47vvwFYuLioQsqEVAjqdY6Yihc8wVRiUcfHGcBR9XUs,active,solana
 el-gato-3,gato,EL GATO,G7BJzg55Afx6Tn6J9CJfA444jMf6QJbVjgQAevNTpump,active,solana
 el-gato-4,gato,el gato,36CvCWVMgSgpZNFu2JVuaaJVEcKtqySpS9hD2kxUpump,active,solana
@@ -1924,249 +1917,248 @@ felix-the-lazer-cat,$peow,Felix the lazer cat,7DptUgc1aRY6geK4WnauRKTTfVFWmLsBWP
 fentanyl-dragon,fentanyl,Fentanyl Dragon,65Z76ENVtuTVohmGeSMVAPW7ArRoUByZspCN3Yb7k7p,active,solana
 fergani,fergani,Fergani,DZq1fdJfGjv27Cev8hNFZXJwhApB3xHpo3KMTTRvpump,active,solana
 ferguson-enterprises-xstock,fergx,Ferguson Enterprises xStock,XsfdW27Z6gk5otDjYw5R2ad7PP1dKoR1Qx2ayurRBGc,active,arbitrum-one
-ferretcoin,fec,Ferretcoin,6FLqdVizDf1ESwCanSzAtysS8pQeqzDDmdieADgBpump,active,unknown
-fetchr,fetchr,FETCHR,HUtnmegDSBQ823ceAaDX6GemXZ4UUgy2eNLnY5Tepump,active,unknown
-fffffffffffffuuuuuuuuuuuuuuuu,rageguy,FFFFFFFFFFFFFUUUUUUUUUUUUUUUU,J3u73qgyeuaeunH1uwsT6QLFa24YNeZSjSEdCjAebonk,active,unknown
-fidelity-aaa-clo-xstock,faaax,Fidelity AAA CLO xStock,Xs8rb8QG9mEuQ41g2cUzuJLZt3xEPQFhvgb9s4obXSn,active,unknown
-fidelity-national-financial-xstock,fnfx,Fidelity National Financial xStock,XsPH7DxK5rGBdoFSSCpU6HgJZp1mKpRTVnsKQUN1j8B,active,unknown
-fidelity-national-information-services-xstock,fisx,Fidelity National Information Services x,XsTdkPyDNVtJYUjV7VhyZwtqQmA2Lg4DdTkRjYPD2gQ,active,unknown
-fifth-third-bancorp-xstock,fitbx,Fifth Third Bancorp xStock,XsVsC5yPcJKdeuZDejjymo2KJTuE3zdXZoSVuTXA7qv,active,unknown
-fight,fight,FIGHT,KMnDBXcPXoz6oMJW5XG4tXdwSWpmWEP2RQM1Uujpump,active,unknown
-fight-2,fight,FIGHT,8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU,active,unknown
-figma-xstock,figx,Figma xStock,XssfYT48PeXG2EmNdEaVtQcveNhxYnM42KTqdjmiBS9,active,unknown
-fih,fih,fih,8SkfuQkYNTskoQUbbjr2JbZQeqQV9egnJXgfMXf5bonk,active,unknown
-fiji-exe,fiji,FIJI.EXE,A9e6JzPQstmz94pMnzxgyV14QUqoULSXuf5FPsq8UiRa,active,unknown
-filled-cards,filled,filled.cards,8dBnKHwNYH3hz2fFTJczVwzBTpJFAMtc53k3uA4zpump,active,unknown
-financial-freedom-2,ff,Financial Freedom,758yZPp2QEmrMgMACiUS2K2sTLsfSw9NprWoGxdxbonk,active,unknown
-fine-max999-9,fine999.9,fine max999.9,4xFcvQ46GNH47Rhetk9cUGHGzWiQENp4DQRhJEFMpump,active,unknown
-finna-ai,finna,Finna AI,8bmDcRBjBfcoAtU9xFg8gSdUzvjK85cBmdgbMN9kuBLV,active,unknown
-finnputer,finnputer,FINNPUTER,Xp8dC5i7EcAeZo873ijwvipt3pUbgvgi5sHsg9sBAGS,active,unknown
-fiona-the-hippo,fiona,Fiona the Hippo,B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump,active,unknown
-fireball-3,fireball,Fireball,5XFeFezwgZvSdG2N69FPBuz98uFpfBCkFcXQXSiGpump,active,unknown
-firechicken,fckn,FireChicken,BHKVuBNfsK3Pre1bmfG76NbVt8xrx3Z5DdFtrsoVpump,active,unknown
-first-ai-actress,tilly,first AI actress,AhdriVFckrSmt6xfXVdNcKA545bKvKgJQuk1LAnApump,active,unknown
-first-bitcoin-kid,tpu,First bitcoin kid,RdTSEwJwHA8vh6BALTu9hYVYv4FgWDS5JsK9hnApump,active,unknown
-first-citizens-bancshares-xstock,fcncax,First Citizens BancShares xStock,XsccgtwEgwSxTh553v8iVLxNUrbHJfdnaJUjxgZfr48,active,unknown
-first-convicted-raccon,fred,First Convicted RACCON,CNvitvFnSM5ed6K28RUNSaAjqqz5tX1rA5HgaBN9pump,active,unknown
-first-ever-bitcoin-cat,neko,First Ever Bitcoin Cat,9AgTccePC4WyQQwJu9GYqAVUKyUyh1prgzkacMaCpump,active,unknown
-first-horizon-xstock,fhnx,First Horizon xStock,XsD9pjJdLHkbvk3hGF13Mq9nY5ELLeGbQAoeDLZcRY8,active,unknown
-first-reply,sirius,first reply,6T44rfi9BDUdZbEvVddZWVfsGrpC6N1sSSKYnCsLpump,active,unknown
-first-solar-xstock,fslrx,First Solar xStock,XsSbcq8MZso4DLAMgtRKjzCvgozdh4sje8PLj45kxJZ,active,unknown
-firstenergy-xstock,fex,FirstEnergy xStock,XsLpCFJxUb43H6da8YzrS4j79wuddw8Z4GETup7hKMc,active,unknown
-fiserv-xstock,fisvx,Fiserv xStock,XsXU2DbkVLWPRBG3QEpEXCTKS8Jv8VCxkB7e7ThdyLC,active,unknown
-fish-horse,fishhorse,Fish Horse,74q9g2GxfG2JgNBz2mdLFFETYPDXBsVYr2F3RHZbpump,active,unknown
-fish-n-chips,chippy,Fish N Chips,Bz7Nx1F3Mti1BVS7ZAVDLSKGEaejufxvX2DPdjpf8PqT,active,unknown
-fish2,fish2,FISH2,7swLujtSwxcNxybT167ii9HXCfy5LZFxNwUEvsZgpump,active,unknown
-fishee,fishee,Fishee,AtKAGvx1TzxfrsSdQy2YLgkxKugcYQPWHSV9czx2pump,active,unknown
-fishy,$fishy,$FISHY,Fishy64jCaa3ooqXw7BHtKvYD8BTkSyAPh6RNE3xZpcN,active,unknown
-fit-coin,fitness,Fit Coin,9af7PmWRca2QYmknQehoLH19jG5ss9ajYFpgL8dMpump,active,unknown
-fitchin-universe,chin,Fitchin Universe,CHiNsA2B6ZbmKnEmHPCbbX9aXJyoJzAtcLpHEDd6Qyq3,active,unknown
-fitcoin-2,fitcoin,Fitcoin,9kvTPjemayUL7XKPyjhqavbcLtY5VP2ha1G5vPuppump,active,unknown
-fitcoin-3,fitcoin,FITCOIN,Cr2mM4szbt8286XMn7iTpY5A8S17LbGAu1UyodkyEwn4,active,unknown
-fitcoin-4,fitcoin,Fitcoin,Hvcmd51zk2vVkeAkYbNgSKsAX17hof2vLsihG9J2pump,active,unknown
-fitgirl-repacks,fitgirl,FitGirl Repacks,EgrWay6HeQV7VeZ6CiKuLaMJDESZa1woKuznhyTEpump,active,unknown
-fitted,fitted,FITTED,qGDGw7T1XtWn7cd75EkoreoJfLfJwamQRDuJSPLBAGS,active,unknown
-five-below-xstock,fivex,Five Below xStock,Xs7zvvE6QUtYmpMBrz4oWJexS7WSJPwJs7vQsvMCpaG,active,unknown
-fixi,fixi,FIXI,G1FhY1k9S4Q8P7zpuaQAnzZ1YGwwyiVRQF7EHncMpump,active,unknown
-fketh,fketh,Fketh,GWkA9fwAtJDb8BfBAabRY3w7x4jQrboLZd9iWH1v7yuB,active,unknown
-flame-5,flame,Flame,9oXA1VWKNiYDYa6VKHBFFBBvZdvuhw1b2eD5Aka7YrVt,active,unknown
-flamengo-fan-token,mengo,Flamengo Fan Token,Hf5terE5YuL2e8um8398r6vbsiNcfvwggwUAssgAxeF3,active,unknown
-flarecat,fcat,FlareCat,BgtTwkskEJ7Akt21eZvj153spm3SyDHysWPryw7w8888,active,unknown
-flash-trade,faf,Flash.Trade,FAFxVxnkzZHMCodkWyoccgUNgVScqMw2mhhQBYDFjFAF,active,unknown
-flashscreener,flash,FlashScreener,H9BkzwHKyBAnKmaxuLPKKRZGu8whbigdhhqQVkRapump,active,unknown
-flat-earth-coin,flat,Flat Earth Coin,FRCncx8MiY2QAVj44kcsR8yD1QoF1WNuokKGhNj3jPeg,active,unknown
-flat-eric,ooo,Ooo,G6mNZN8o16QBcTqfuEx6FzjiWa94B1XWhfyDxjDibrrr,active,unknown
-flavia-is-online,flavia,Flavia Is Online,3HYx6a9whu5a4dnzE62WNXg46MrEmu9LFxutR2YBpump,active,unknown
-flip-2,flip,FLIP,GdbJgfLXG5pBEibnrpSvfmXfbNKvyZkLQoTiQLoJpump,active,unknown
-flip-coin,flipcoin,Flip Coin,DezaX4JqtoZ9TdUZ5eGbPtQtpzkQFDERuWUMFgnypump,active,unknown
-flipr,flipr,Flipr,JCBKQBPvnjr7emdQGCNM8wtE8AZjyvJgh7JMvkfYxypm,active,unknown
-float,float,FLOAT,Bv1a7cEj5aRnJQhMw4kRQqAFesMSd5LwcDnUzq52BMmr,active,unknown
-floatfuse,fuse,FloatFuse,CzwzQw6eGr9RjF3ZLmEPxcxspSk6csRg9Gpvsnycz5eD,active,unknown
-floating-tim,tim,Tim,DWjVPqEX4fPFQ47Xb7EegpGhgWzRviYfPoEWPnxz2CRd,active,unknown
-flock-2,flock,FLOCK,FmysnoAQ7ifx3La6C7D9cM5tcpoTxEnakbnZPhrC2pJi,active,unknown
-flocky,flocky,FLOCKY,9XkR8j3ygnygzAcQaURpyE9e5kDb1gqAbJZxAwzZpump,active,unknown
-flokis,flokis,Flokis,EcdKnP5PsjzWBzk4Bmqzp8VYi5L7NAGEPM6wK5K7iW2q,active,unknown
-floos,fls,Floos,75DvRjTDpaEbrdUHVomdjfsiXbBi5FwNyctyUgfLooS,active,unknown
-floppa-cat,floppa,Floppa,F6Aj973E5vGHyGnVsKC39rAFwnFukF11JmpPQ7xPUFF8,active,unknown
-flork-cto,flork,FLORK CTO,CnGb7hJsGdsFyQP2uXNWrUgT5K1tovBA3mNnUZcTpump,active,unknown
-flow-state,flow,flow state,GYKBbafCYFwd9gYrZuVQ4yYwdHgbxJ1HRQh8jN6Apump,active,unknown
-flowerai,flower,FlowerAI,AVyjco9j8vv7ZPkhCpEoPJ3bLEuw7G1wrrNt8DrApump,active,unknown
-flowmatic,fm,Flowmatic,Eh1fXbAipe4k7CYR9UMb2bbWmBcpU3HcyX3LWuRVFBLz,active,unknown
-fluence-energy-xstock,flncx,Fluence Energy xStock,Xsc5BxL1ucvrQNXZqW3CT8M9gWTko1LPSLLkSVzGe9h,active,unknown
-fluent-network,blend,Fluent,BWsnyEa1XtsNRdgPaDoA1WVUonF7BBGZTd2zc72NQsWT,active,unknown
-fluffington,fluffi,Fluffington,6CEjCg7Jo5RV9kFSgKx66rpW19nrsCmccD2bxfwpump,active,unknown
-fluffys,fluff,Fluffys,CoRkC3r6MqYuTeMRc7D8JJF7UiUyFWurXGpYy1xQATNq,active,unknown
-fluid-usdc,fusdc,Fluid USDC,Ez2zVjw85tZan1ycnJ5PywNNxR6Gm4jbXQtZKyQNu3Lv,active,unknown
-fluminense-fc-fan-token,flu,Fluminense FC Fan Token,EHt5kkDVXNy6NRscbDwGkiVjTsuzd88iaGokzJMgKb4F,active,unknown
-fluxbot,fluxb,Fluxbot,FLUXBmPhT3Fd1EDVFdg46YREqHBeNypn1h4EbnTzWERX,active,unknown
-fly-001,$fly-001,$Fly-001,2RSbZYTwWchqaj2CvzQmRDPzVJhR1hZoVtpurVA2pump,active,unknown
-flying-cocaine-salmon,fcs,Flying Cocaine Salmon,9kcgjPLUB1Twq6NWHd51jGQJsd8Lgc1xZVyioCAWpump,active,unknown
-flying-ketamine-horse,fkh,Flying Ketamine Horse,BCXpjsHYmgVpRKdv4EQv1RARhYagnnwPkJjYbvM6bonk,active,unknown
-flying-magic-carpet,fmc,Flying Magic Carpet,FXDXLCWYMXmhhMypVxGHCC2sHA8n9d2fHhePViAYpump,active,unknown
-flying-spinning-cat,fsc,Flying Spinning Cat,BPJivqTmLmLDjfSn71gp8XaFYDXxNUuM85pMEWAcpump,active,unknown
-fml,fml,FML,3BHhMXMyyGGzLcTk6u5iJwTcV7eEGG9bWJrTKUttpump,active,unknown
-foam-trade,foam,Foam Trade,2MdCPWNFufmJSZhajSvi1yqBFTB24GQ4ipjNcB8Vpump,active,unknown
-focai-fun,focai,Focai.fun,5qsZAnWuR7vMJbiznrJEY2ddVqZXjNYmFvR3eXSxpump,active,unknown
-foco,foco,FOCO,7ttfwuBSnbNTgf32gUAT7v9bjdDWsn6pYpp7nmGmpump,active,unknown
-fofar-3,fofar,FOFAR,Ha5Z2DfRv6Ar2nAeBLCGWHqzwXKL3of4DqKwzzwpump,active,unknown
-fog,fog,fog,6bdTRHhdZenJQYLTxaYc8kH74GBNP9DoGhPnCjfypump,active,unknown
-fogswap,fog,FogSwap,CxiR3c9AGqMtE7bg82sLnzpLinXN3kXfcoYeYtGApFoG,active,unknown
-foid,foid,FOID,ahkwpv1a1kms86rABihE81QKeHJrhgSBHZVUwoipump,active,unknown
-fomo-2,fomo,FOMO,Cx9oLynYgC3RrgXzin7U417hNY9D6YB1eMGw4ZMbWJgw,active,unknown
-fomo-3,fomo,FOMO,ZxBon4vcf3DVcrt63fJU52ywYm9BKZC6YuXDhb3fomo,active,unknown
-fomo-3d,fomo3d.fun,FOMO 3D,BQpGv6LVWG1JRm1NdjerNSFdChMdAULJr3x9t2Swpump,active,unknown
-fomo-6,fomo,FOMO,Huh3G975pLP3WTXKDnsaCTu7enAoFsHMFJCbFLeNpump,active,unknown
-fomo-coin-oficial,fomocoin,FOMO COIN OFICIAL,3JN2DbSjNVAKfj3F12BHNaoYdsySEi4DR3CoqMCqpump,active,unknown
-fomo-radio-ai,radio,FOMO RADIO AI,B4gipVUHKJ7keVN3MWEYDQCHjkdoXGsbmZoTSJDZpump,active,unknown
-fomocat,fomocat,fomocat,67xmJC4zGwmiqFBW6d6Fu3o4vkGEHxs9KKixbHuBpump,active,unknown
-food-token-2,food,Food Token,EcK2evV2cDECVsmvY2FxU51eu3fp4w48zrZxuA92AAAN,active,unknown
-foodcoin-2,food,Foodcoin,FTu55MyigXns96jz4nTCDDiTCjYJjyrHSceCgG9Upump,active,unknown
-football-capital-markets,fcm,Football Capital Markets,Hkpi2SkNWm5LogyY1Bz4zYTq5REVvco2aYWd1tYppump,active,unknown
-football-fun,fun,Sport.fun,8cn4JeRLiHTtfX6maZAsipGGyyZPdEcos3s2X3Hw3BS6,active,unknown
-footcoin,footcoin,footcoin,EUdQbKfHucJe99GVt3HQMUZCQtWtvXFyjvrqDWctpump,active,unknown
-footy,footy,FOOTY,24qykEsn4M5WJqh5sYWuF2Xxp3GMyoSdfPxJ6W2qpump,active,unknown
-ford-motor-xstock,fx,Ford Motor xStock,XsBNJXGu68cBH5hgFxdqZkeh8cMQv32jeEtZtYTYvfS,active,unknown
-forest,forest,FOREST,BoAQaykj3LtkM2Brevc7cQcRAzpqcsP47nJ2rkyopump,active,unknown
-forever-alone-2,alone,forever alone,8AdsF2QXFA8QkFuQ9TrQW6nEyM4E6yT4AwqgZ5cTpump,active,unknown
-forg-2,forg,forg,G4QRtYNRPyxdKwcAqqW3xSeEynDDxEyRvrDT9FJEpump,active,unknown
-forgeai,forge,ForgeAI,foRgE7d5FRtvQ2jf9yhV9Cnd1LMB3rxk6dpE7HYdzGk,active,unknown
-forgive-me-father,$purge,Forgive Me Father,GqcYoMUr1x4N3kU7ViFd3T3EUx3C2cWKRdWFjYxSkKuh,active,unknown
-fork-chain,fork,Fork Chain,66LPmREAYBqPeyidL7LMW7RaJjKbfADbuUMsqatkpump,active,unknown
-forma-robotics,forma,Forma Robotics,Z6RHtkv5xrhpHwswaHSP6W1GQkhgqH3fAcA4NHforma,active,unknown
-forrealog,frog,ForRealOG,HZ32SiTtw3kYyaHTtTfpHVF8EyXFcy7MBQXeFpnNvQ9c,active,unknown
-fortinet-xstock,ftntx,Fortinet xStock,XsWrVR5F8eUgoienkVAQLwjvtzEAUoWWcwhcDzu3qRX,active,unknown
-fortive-xstock,ftvx,Fortive xStock,XsvL1QcWfqpUM7CQzcNsicatBTZK2dgJRTor3SHUXdD,active,unknown
-forward-industries-inc,fwdi,Forward Industries Inc.,7GzQgf6DPo6ZANjnbhe9tNCpkGTv3zqHbsDx74jyQf9,active,unknown
-foundry,fdry,Foundry,2ZiSPGncrkwWa6GBZB4EDtsfq7HEWwkwsPFzEXieXjNL,active,unknown
-fox-inu,finu,Fox inu,3roGjzv4TeaWFN8VN6hfUKAsmoVUrYmmB2Dz3NYF1GAA,active,unknown
-foxsy-ai,foxsy,Foxsy AI,CgGWS19zR5xTzgCEcW5Svsuon4hBZwzBwUFimoJStCf2,active,unknown
-frags-fun-game,frag,frags.fun Game,J4Y92jy5Lr9ho1aV41bhguytnzBbsPhZJahmaVszpump,active,unknown
-france-coin,fra,France Coin,F9mv7XXbrXZb1sP2JUoswbCB3WHQM4QGMFDTVfnRZMnP,active,unknown
-frank-ashford,frank,Frank Ashford,HbPDWSqu8hpVMX6gMjwMDGe5rVgicWo3Qh3Jaojypump,active,unknown
-frank-ocean,frank,Frank Ocean,3aqXuwp6HuVXs9vdD9Gpg4dzJaUx443RjK7GXzphpump,active,unknown
-frankfrankfrank,$frank,Frankfrankfrank,AYhFJk9ZyKN5aCRwrG78iTvuxnrrLp5q4fGfyBM7pump,active,unknown
-franklin-clearbridge-enhanced-income-xstock,yldex,Franklin ClearBridge Enhanced Income xSt,Xs4uZnG2mzZQKgnmuYboj1PRBtascAvWh5NdVMfz2aW,active,unknown
-franklin-intelligent-machines-xstock,iqmx,Franklin Intelligent Machines xStock,XsGqU2JhofxjZBBhuXAroJGdiyZdvbx64tPx1Mu6DVK,active,unknown
-franklin-responsibly-sourced-gold-etf-xstock,fgdlx,Franklin Responsibly Sourced Gold ETF xS,XspurdrAqbRJMQfAUEfh88QxE3XbSWxQGu3GneJR6e3,active,unknown
-franklin-senior-loan-xstock,flblx,Franklin Senior Loan xStock,XsCZJYnCmjs5cYZDMLVxVzvMy5AK2oqsWpobS6SYno8,active,unknown
-franklin-small-cap-enhanced-xstock,fsmlx,Franklin Small Cap Enhanced xStock,Xs9nAeuqjogYHy2UfL6jYqGmM5MPrRjuz6UYk8H79mZ,active,unknown
-franklin-templeton-xstock,benx,Franklin Templeton xStock,XsHXhZf6yLqBvcbuswpbio7m6yNTMrMiQWWN7csQMAr,active,unknown
-franklin-u-s-equity-index-xstock,uspxx,Franklin U.S. Equity Index xStock,XsBNz5UKYqcALjS5Xnm7HesMapyKLxkmfWPGHBek36x,active,unknown
-franklin-u-s-mid-cap-multi-factor-xstock,flqmx,Franklin U.S. Mid Cap Multi-Factor xStoc,XsZdwvwEAn7KH8bCCo8AkxJmSm4MbaRxcDeh9Gt2VTF,active,unknown
-fred-the-kitty,fred,fred the kitty,5arEQv5tGJj8UbhnPrc1WL5KMmijCe4FuexCaEXUBAGS,active,unknown
-fred-the-raccoon,fred,Fred the Raccoon,HEZTzupnyVebcpJ2PZem4DkStCdpdZCAENy7aUexpump,active,unknown
-free-bird,freebird,Free Bird,GYyyeA8Pzp1Biyzp26fvFXaB3Qm43o8e5CfXseVjpump,active,unknown
-free-republic-of-verdis,verdis,Free Republic of Verdis,BpAiFPCqjvnz7ETKjxr6ZpEKKnGGBE7rNZUU7A7eBAGS,active,unknown
-free-shayne-coplan,eagle,FREE Shayne Coplan,AyxrBmqbzf169oe14XcSDMbgpUV1ntP6thcScYpYpump,active,unknown
-freedom-4,free,Freedom,82XVWa4pEfPhZfN3a7ANHSy9iPekmMwm934ZUpkFMUSA,active,unknown
-freedom-coin,free,FREEdom coin,FrEeWJreTHUyPgdJ3DWrdRg6X8qogF5zG5qdxMCgXtTy,active,unknown
-freedom-xstock,frhcx,Freedom xStock,XsCKGVtLBwZ4Z264jSPgPxzm3w6Sm3UkKv5WgHd3ike,active,unknown
-freeport-mcmoran-xstock,fcxx,Freeport-McMoRan xStock,XsT9Z9BYM5Bp2JAuKVgw1XLdENGyvQwC5C2gAuzeKyY,active,unknown
-frego,frego,FREGO,F9GqoJRPzQnGzvP7cQzLHB7C22DToHQYWfsPvhKwqrpC,active,unknown
-freya-by-virtuals,freya,Freya Protocol,AzVCECC5zr21ikYQne4Xtoh3SVg848duPHUHb3M7bonk,active,unknown
-fric,fric,FRIC,EsP4kJfKUDLfX274WoBSiiEy74Sh4tZKUCDjfULHpump,active,unknown
-frog-3,frog,Frog,D4Yc5xRjRYcjxtnYG4Ay3mKLYMMF91RBnbuoKk7cpump,active,unknown
-frog-wif-peen,peen,Frog Wif Peen,peen77qWZw4XQkvxW1QF6MUJyKNLbqvMzqhkKpB1aVo,active,unknown
-frogbull,frogbull,FROGBULL,BDbNwA95183CdqUhx2P6R3fWXbefubVbx2wNnCp6pump,active,unknown
-froge-4,froge,Froge,GhuEi5AWtZaWuAda4ysJwMTzU8oMdjiL1bz6eziptT2p,active,unknown
-frogonsol,frog,Frogonsol,6NspJqVFceCiU5D1YgVq7waYoC394Vhqxwg7cSJdFtVE,active,unknown
-froink,froink,Froink,2yu92oYzBWLAdVpu8BoaLzmM1oxPsHoboay2BXmeDDZr,active,unknown
-fronk,fronk,Fronk,5yxNbU8DgYJZNi3mPD9rs4XLh9ckXrhPjJ5VCujUWg5H,active,unknown
-frox,frox,Frox,AXzueZQiCjJStGPuGTYt1jyJdG7pcSwjVorWmpN9vm1i,active,unknown
-fsjal,fsjal,fsjal,GP7m3USdHDSrNoUzsZqZTboKaJiabFQShzgV2RkFnZyh,active,unknown
-ftai-aviation-xstock,ftaix,FTAI Aviation xStock,XsX857TxHhoS3CbRt58me2xx8zcAn6n5kMJScZKrHJa,active,unknown
-ftf100,ftf100,FTF100,8Gzb4Le3rUkDepM6xtaj7X6cN1xxbrHNXqtMb8Pipump,active,unknown
-ftx-token,ftt,FTX,AGFEad2et2ZJif9jaGpdMixQqvW5i81aBdvKe7PHNfz3,active,unknown
-fud,fud,FUD,Gcku9A4XsNEv42WjHFrpyNJt5u5nwZDDh1BFyrqGpump,active,unknown
-fudernakamoto,fudna,FUDERNAKAMOTO,GyK8nknBB92EEEq2LEyUbEcDwjZ86eF98m4Kbrmgpump,active,unknown
-fug-2,fug,fug,76Jkgbh2v5pdqBvSKStyxL7Q135dDcuh4eatCFvpump,active,unknown
-fujimoto,fuji,Fujimoto,4M79Qjv2Jfjmcq19M41V8QFYohBv2KrgEn9dJhVtpump,active,unknown
-fullmoon,$howl,FullMoon,87kdzhXBsdQdc7S9WfvWYvXsesGeRwhEDF7XSLXBpump,active,unknown
-fullsend-community-coin,fullsend,Fullsend Community Coin,AshG5mHt4y4etsjhKFb2wA2rq1XZxKks1EPzcuXwpump,active,unknown
-fun,fun,FUN,G849nDx4r1vwjibbmpjkZ6pbDWwaMouhkWLq1o8Z5FUN,active,unknown
-fund,fund,FUND,JjGQAsJBRQLYmBj41bgZggVLawaa4qoSF77NJsRpump,active,unknown
-funless,funless,Funless,FW1r2jQtFjc1dFUUYYZDkeQ62R6fWo4ucty8vpP7bonk,active,unknown
-fur-nancial-advisor,fur,Fur-nancial advisor,DQc6FTgu2HiB1PMUkHj8SATCtxsCeeMz5hiaqwk1pump,active,unknown
-furfication,fur,Furfication,Eqpvgps4py3nDkgvRnVGv7JsSwBF3oa3i1Zvaszqpump,active,unknown
-furmula,furm,Furmula,866Sh46xjH7cW7aW18tBUmGm3xh6EzGTk1Li7YbbmqJr,active,unknown
-futardio-cult,futardio,Futardio cult,Cbjr1Nvcay3QWDriyRKtokJ7V4PMknesGxeK8z7Zmeta,active,unknown
-future-colosseum,cage,Future Colosseum,gF2fSfar4x1BiZ9n2MLMAVYVWQYzxpsrXC6hGV7pump,active,unknown
-fuuuuuuuuuuuuuu,fuuu,FUUUUUUUUUUUUUU,9v9gJt4EymZh9iHLpGGGgX5eXQFMsmg7GKR9Z2xfVeix,active,unknown
-fwog,fwog,Fwog,A8C3xuqscfmyLrte3VmTqrAq8kgMASius9AFNANwpump,active,unknown
-fxn,fxn,FXN,92cRC6kV5D7TiHX1j56AbkPbffo9jwcXxSDQZ8Mopump,active,unknown
-gabin-noosum,noosum,Gabin Noosum,7YHPdtmjuEmgEA9bTWAWNSULacbjADxEKENL3XWL1RXC,active,unknown
-gable,gable,GABLE,9uTekAxmx4rqBcR3iGkKmaBwVWMmi7TXEU41frBdBAGS,active,unknown
-gabriel,gabriel,Gabriel,2EH5Y18tw366g3VQvXKXKhr4zhYD6sC8X2Ktw3ocpump,active,unknown
-gaejook-the-puppy,gaejook,Gaejook The Puppy,5etbzxYXjuCojfsbXGuML3nJeyr7Nf8M31knLACcpump,active,unknown
-gaejuki,gaejuki,Gaejuki,43RuMKo4KTNekqjGSBM4NTsnL2dA8kf2MopF12eEpump,active,unknown
-gainzy,$gnz,gAInzy,FFgfStKwuF3DSxEeogA69FNkPrkb7XDA5Tw29TBEpump,active,unknown
-gajae,gajae,GAJAE,8i6MEfc8eFNcvns7WgW3JRxFWaXumzXFeDWff4ewVdY2,active,unknown
-gakster,gak,Gakster,96ugdN1zEe1RShH1xWsMLBbopDvS96WXfvxwRELqUwqk,active,unknown
-gala,gala,GALA,eEUiUs4JWYZrp72djAGF1A8PhpR6rHphGeGN7GbVLp6,active,unknown
-galactica-com,gnet,Galactica.com,3ZELuj8iVdekxTR5a4SVG6VkgR7pHFYTLvyuLJDURSs4,active,unknown
-galapagos-token,0.000001,Galapagos Token,6Z17TYRxJtPvHSGh7s6wtcERgxHGv37sBq6B9Sd1pump,active,unknown
-galatasaray-fan-token,gal,Galatasaray Fan Token,EDzhmkPa5gToYGowjH66xycCRgPmfWNzfqpXdCzsYb8M,active,unknown
-galaxy-digital-inc-class-a-common-stock,glxy,Galaxy Digital Inc. Class A Common Stock,2HehXG149TXuVptQhbiWAWDjbbuCsXSAtLTB5wc2aajK,active,unknown
-galaxy-entertainment-xstock,gentex,Galaxy Entertainment xStock,Xs8q9nMs3HPqxpGqxRXaSrnVcMXPKkXzR9f9XT9doXG,active,unknown
-galiano,gali,Galiano,9FyERA7vjSDXVEGDskjYjTfymQ7XTqJt6dbVDCWmpump,active,unknown
-game-5-ball,ball,Game 5 BALL,3wtnog8YQ4zoY13p8tqwgL9GWz2fxNyQQVJY2kSok7au,active,unknown
-game-of-memes,gome,Game of Memes,8ULCkCTUa3XXrNXaDVzPcja2tdJtRdxRr8T4eZjVKqk,active,unknown
-gameboy,gboy,GameBoy,GKZbA2gDzw3MoxbfRsnrJTNi5uBDrnrz9bq1pNnx6kv,active,unknown
-gamercoin,ghx,GamerCoin,Cy52Ts2GwSzdkhCihB5i1Vu6sApzgqktNNFyHbsdgwm7,active,unknown
-gaming-and-leisure-properties-xstock,glpix,Gaming and Leisure Properties xStock,XsbohnBoBBbXg2scrDy9yzBqeXhNN53F5dcjwFF8XFR,active,unknown
-ganbare,ganbare,Ganbare,2df9zvw1TSKz8YhTCaMR1Jc7mLUjBmGVuHkMZewppump,active,unknown
-gardenfarm,gdn,GardenFarm,E5hMujppMnLLWpXKiRuSrb4ARunB3qoR2cok4W7spump,active,unknown
-gari-network,gari,Gari Network,CKaKtYvz6dKPyMvYq9Rh3UBrnNqYZAyd7iF4hJtjUvks,active,unknown
-garly,garly,Garly,HNDFkPM2LgAMX6tK38ViwHWzmzuiQb6Kjqt4EHcMpump,active,unknown
-gartner-xstock,itx,Gartner xStock,XsfNvqLMCuDnxbtV3BhTm7ckCra1NpCVmokKHpvF9j3,active,unknown
-gary,gary,Gary,8c71AvjQeKKeWRe8jtTGG1bJ2WiYXQdbjqFbUfhHgSVk,active,unknown
-gary-3,gary,GARY,5SRer48NRfmhsut1n4ZwSAVUJAErNjdKcXTMVaxdpump,active,unknown
-gary-the-cat,gary,Gary the Cat,8ZCmwpW3MtC5UpNcZf7U4HMvRNTo71syU11BDiAFpump,active,unknown
-gas-2,gas,GAS,25E8X8fPnT9AdU1nA78snybnzVxkDvv5rK663Ngrpump,active,unknown
-gas-town,gas,Gas Town,7pskt3A1Zsjhngazam7vHWjWHnfgiRump916Xj7ABAGS,active,unknown
-gashy,gash,Gashy,DokPYQ33k3T9S7EEesvwvuuAtoQb4pY8NWszukKwXWjv,active,unknown
-gasspas-2,gasspas,GASSPAS,GCr352ouzNZkNQd3KZqs6jFuQb8LiYnWsEJSUpSfpump,active,unknown
-gboy,gboy,GBOY,svy5ErijNYy9hEVzxknCdwWdZ3NeXJTdpb9Ndnso17f,active,unknown
-gcrclassic,gcr,GCRClassic,791hZNiCJy1qGSGzAvqUU8X6gejiBJ2mBV8JjYoVnzBR,active,unknown
-gdog,gdog,GDOG,GVmtuUyLDuXNh2gJtHgarEtpqSiwn5965fNv37VeEhk1,active,unknown
-ge-aerospace-xstock,gex,GE Aerospace xStock,XsfsBjSZoXXKJsxoSt8TyLYsjhBAKFaDPZTCQbFRirP,active,unknown
-ge-healthcare-technologies-xstock,gehcx,GE HealthCare Technologies xStock,XsQoxoLVogLGYRRRcFwjdcFQVLxFpCuYfDtvh3vJ2Ft,active,unknown
-ge-vernova-inc-xstock,gevx,GE Vernova Inc. xStock,XswXzAsMV9kebQjCVtr1btvrQgQ7C4C9kKgH4QYAVzw,active,unknown
-geeked,geeked,geeked,EbW1bx4NdjH4aTTUNAP9PRBYTu6qJE12d9vUhvHbpump,active,unknown
-geely-automobile-xstock,geelx,Geely Automobile xStock,XsxsXLryvGn9xUBvkzcjNLR9C1krKy8YEySN7yVEyme,active,unknown
-gem-2,gem,gem,5Bohp4HzEt6V3nY57iSvxM8EAj3iceE13AEpEJixpump,active,unknown
-gemach,gmac,Gemach,5zbUuCeYLHVApzANWNSXkKwcEoZsbMghoh8z8HbWTJbJ,active,unknown
-gemini-2,gemini,Gemini,ARiZfq6dK19uNqxWyRudhbM2MswLyYhVUHdndGkffdGc,active,unknown
-gemxbt,gemxbt,gemxbt,68YY6KjfnmPuQubYkFTsmXGaF2FuwcxumWLFxb6cpump,active,unknown
-gen-digital-xstock,genx,Gen Digital xStock,Xso2H7vbDS6HVokLUecSG5GvWAZXjH7PEHAH9rAYXUP,active,unknown
-gen-z-quant,quant,Gen Z Quant,3an8rhdepsLCya22af7qDBKPbdomw8K4iCHXaA2Gpump,active,unknown
-gen-z-social-team,genz,gen z social team,h8aN5bPGMxe1P9j4duNDwRHd4xfF22xren56BmZpump,active,unknown
-generac-xstock,gnrcx,Generac xStock,XsAiJ9xc1eBoVEz4npaJqySHLrpCoyo1oFfJJpYSXPW,active,unknown
-general-dynamics-xstock,gdx,General Dynamics xStock,Xsgk6nv6V81zQms4mcvUiEtLDdVueXfWPRCaxayqkSN,active,unknown
-general-impressions,gen,General Impressions,Dzox5Ytp6ZU54h3uutcp4MXw3ZnBxR21H5Zx4r4qpump,active,unknown
-general-mills-xstock,gisx,General Mills xStock,XsKfQxVh7wasRmzPQEs4qvnmayt5KTX1CqvQdJ8XcSJ,active,unknown
-general-motors-xstock,gmx,General Motors xStock,XsSFgHPgZgYNSuz1ttNHNp8zUBBMZGngFcMMfKPK6JQ,active,unknown
-generational-crashout,crashout,Generational Crashout,7dsAXucdbXzhT8peJVfLvc7oWBjHqBUQZfc8VBZ3pump,active,unknown
-generational-earnings-mechanism,gem,Generational Earnings Mechanism,GEMvEjH73cXzVuBJKKbejf2yKUpkvv8JtrrSd6YHVKYe,active,unknown
-generational-wealth-3,wealth,Generational Wealth,GFRxeCdpomjJaYQEuwPDAPghyBD3H9zqnWY2HJPjpump,active,unknown
-generational-wealth-4,genwealth,Generational Wealth,5gdkymiHDBetTnCBjr1YAeqMCeGJKVFRkumrAAgmpump,active,unknown
-generative-intelligence,gen,Generative Intelligence,7uerT1tMCury3t6HHhAMbBmq7t75dP9H4T9ug8AKpump,active,unknown
-genesysgo-shadow,shdw,Shadow Token,SHDWyBxihqiCj6YekG2GUr7wqKLeLAMK1gHZck9pL6y,active,unknown
-genius-2,genius,Genius,24kAN3xiQZba11BrgEsM9qfcqkD9xM7fBxnizkENpump,active,unknown
-genius-token,pock,Genius Token,76r29NpnRW8PAxpnSnVBFcZPUcukgvno1Kkiysg8pump,active,unknown
-genopets,gene,Genopets,GENEtH5amGSi8kHAtQoezp1XEXwZJ8vcuePYnXdKrMYz,active,unknown
-gentle-warrior,gwar,Gentle Warrior,Fczgz91jYK6HEQmRhBhUBtAaBabLnyi8RtujacN3pump,active,unknown
-gently-used-lada,lada,Gently Used Lada,25JUPL6ksapY1iCLWkFcSaXaA6Ar3W7JDCdPjeSApump,active,unknown
-genuine-parts-xstock,gpcx,Genuine Parts xStock,XsAB7oiJL94kURXya1i35Rv9ZoY9EoJSWM3dQ9mZp7t,active,unknown
-geodnet,geod,Geodnet,7JA5eZdCzztSfQbJvS8aVVxMFfd81Rs9VvwnocV1mKHu,active,unknown
-geom,geom,GEOM,6dX5M8DY6VTFtVRX5yzWn9RE4MkJTyoAVbAodk6cpump,active,unknown
-george,george,george,Hbpjmu51QXzwojmtvnzzFtwpgYdP8SUwxTTDACGxpump,active,unknown
-georgeplaysclashroyale,clash,GeorgePlaysClashRoyale,6nR8wBnfsmXfcdDr1hovJKjvFQxNSidN6XFyfAFZpump,active,unknown
-gerald-the-dolphin,gerald,Gerald The Dolphin,v5g2uxKKpSAUXkCw8d51A2r9jvBJLDJD7jFPkTSpump,active,unknown
-germany-coin,ger,Germany Coin,52DfsNknorxogkjqecCTT3Vk2pUwZ3eMnsYKVm4z3yWy,active,unknown
-gerta,gerta,Gerta,DLvWoNT1d5iSX2T1aUUBzRdGbSef2xW3MwJBKtewVW6h,active,unknown
-get-rich-or-die-trying,grodt,Get Rich or Die Trying,6V4QLouv2HTbae34hBjLgW5Qc3kdquqFLBsDS3scR1CH,active,unknown
-get-rich-quick,rich,GET RICH QUICK,5oUzkFsCFMJJ23Z6Ghev5m7FjE6TtrqZJXUS7V5Smoon,active,unknown
+ferretcoin,fec,Ferretcoin,6FLqdVizDf1ESwCanSzAtysS8pQeqzDDmdieADgBpump,active,solana
+fetchr,fetchr,FETCHR,HUtnmegDSBQ823ceAaDX6GemXZ4UUgy2eNLnY5Tepump,active,solana
+fffffffffffffuuuuuuuuuuuuuuuu,rageguy,FFFFFFFFFFFFFUUUUUUUUUUUUUUUU,J3u73qgyeuaeunH1uwsT6QLFa24YNeZSjSEdCjAebonk,active,solana
+fidelity-aaa-clo-xstock,faaax,Fidelity AAA CLO xStock,Xs8rb8QG9mEuQ41g2cUzuJLZt3xEPQFhvgb9s4obXSn,active,arbitrum-one
+fidelity-national-financial-xstock,fnfx,Fidelity National Financial xStock,XsPH7DxK5rGBdoFSSCpU6HgJZp1mKpRTVnsKQUN1j8B,active,arbitrum-one
+fidelity-national-information-services-xstock,fisx,Fidelity National Information Services x,XsTdkPyDNVtJYUjV7VhyZwtqQmA2Lg4DdTkRjYPD2gQ,active,arbitrum-one
+fifth-third-bancorp-xstock,fitbx,Fifth Third Bancorp xStock,XsVsC5yPcJKdeuZDejjymo2KJTuE3zdXZoSVuTXA7qv,active,arbitrum-one
+fight,fight,FIGHT,KMnDBXcPXoz6oMJW5XG4tXdwSWpmWEP2RQM1Uujpump,active,solana
+fight-2,fight,FIGHT,8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU,active,solana
+figma-xstock,figx,Figma xStock,XssfYT48PeXG2EmNdEaVtQcveNhxYnM42KTqdjmiBS9,active,ethereum
+fih,fih,fih,8SkfuQkYNTskoQUbbjr2JbZQeqQV9egnJXgfMXf5bonk,active,solana
+fiji-exe,fiji,FIJI.EXE,A9e6JzPQstmz94pMnzxgyV14QUqoULSXuf5FPsq8UiRa,active,solana
+filled-cards,filled,filled.cards,8dBnKHwNYH3hz2fFTJczVwzBTpJFAMtc53k3uA4zpump,active,solana
+fine-max999-9,fine999.9,fine max999.9,4xFcvQ46GNH47Rhetk9cUGHGzWiQENp4DQRhJEFMpump,active,solana
+finna-ai,finna,Finna AI,8bmDcRBjBfcoAtU9xFg8gSdUzvjK85cBmdgbMN9kuBLV,active,solana
+finnputer,finnputer,FINNPUTER,Xp8dC5i7EcAeZo873ijwvipt3pUbgvgi5sHsg9sBAGS,active,solana
+fiona-the-hippo,fiona,Fiona the Hippo,B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump,active,solana
+fireball-3,fireball,Fireball,5XFeFezwgZvSdG2N69FPBuz98uFpfBCkFcXQXSiGpump,active,solana
+firechicken,fckn,FireChicken,BHKVuBNfsK3Pre1bmfG76NbVt8xrx3Z5DdFtrsoVpump,active,solana
+first-ai-actress,tilly,first AI actress,AhdriVFckrSmt6xfXVdNcKA545bKvKgJQuk1LAnApump,active,solana
+first-bitcoin-kid,tpu,First bitcoin kid,RdTSEwJwHA8vh6BALTu9hYVYv4FgWDS5JsK9hnApump,active,solana
+first-citizens-bancshares-xstock,fcncax,First Citizens BancShares xStock,XsccgtwEgwSxTh553v8iVLxNUrbHJfdnaJUjxgZfr48,active,arbitrum-one
+first-convicted-raccon,fred,First Convicted RACCON,CNvitvFnSM5ed6K28RUNSaAjqqz5tX1rA5HgaBN9pump,active,solana
+first-ever-bitcoin-cat,neko,First Ever Bitcoin Cat,9AgTccePC4WyQQwJu9GYqAVUKyUyh1prgzkacMaCpump,active,solana
+first-horizon-xstock,fhnx,First Horizon xStock,XsD9pjJdLHkbvk3hGF13Mq9nY5ELLeGbQAoeDLZcRY8,active,arbitrum-one
+first-reply,sirius,first reply,6T44rfi9BDUdZbEvVddZWVfsGrpC6N1sSSKYnCsLpump,active,solana
+first-solar-xstock,fslrx,First Solar xStock,XsSbcq8MZso4DLAMgtRKjzCvgozdh4sje8PLj45kxJZ,active,arbitrum-one
+firstenergy-xstock,fex,FirstEnergy xStock,XsLpCFJxUb43H6da8YzrS4j79wuddw8Z4GETup7hKMc,active,arbitrum-one
+fiserv-xstock,fisvx,Fiserv xStock,XsXU2DbkVLWPRBG3QEpEXCTKS8Jv8VCxkB7e7ThdyLC,active,arbitrum-one
+fish-horse,fishhorse,Fish Horse,74q9g2GxfG2JgNBz2mdLFFETYPDXBsVYr2F3RHZbpump,active,solana
+fish-n-chips,chippy,Fish N Chips,Bz7Nx1F3Mti1BVS7ZAVDLSKGEaejufxvX2DPdjpf8PqT,active,solana
+fish2,fish2,FISH2,7swLujtSwxcNxybT167ii9HXCfy5LZFxNwUEvsZgpump,active,solana
+fishee,fishee,Fishee,AtKAGvx1TzxfrsSdQy2YLgkxKugcYQPWHSV9czx2pump,active,solana
+fishy,$fishy,$FISHY,Fishy64jCaa3ooqXw7BHtKvYD8BTkSyAPh6RNE3xZpcN,active,solana
+fit-coin,fitness,Fit Coin,9af7PmWRca2QYmknQehoLH19jG5ss9ajYFpgL8dMpump,active,solana
+fitchin-universe,chin,Fitchin Universe,CHiNsA2B6ZbmKnEmHPCbbX9aXJyoJzAtcLpHEDd6Qyq3,active,solana
+fitcoin-2,fitcoin,Fitcoin,9kvTPjemayUL7XKPyjhqavbcLtY5VP2ha1G5vPuppump,active,solana
+fitcoin-3,fitcoin,FITCOIN,Cr2mM4szbt8286XMn7iTpY5A8S17LbGAu1UyodkyEwn4,active,solana
+fitcoin-4,fitcoin,Fitcoin,Hvcmd51zk2vVkeAkYbNgSKsAX17hof2vLsihG9J2pump,active,solana
+fitgirl-repacks,fitgirl,FitGirl Repacks,EgrWay6HeQV7VeZ6CiKuLaMJDESZa1woKuznhyTEpump,active,solana
+fitted,fitted,FITTED,qGDGw7T1XtWn7cd75EkoreoJfLfJwamQRDuJSPLBAGS,active,solana
+five-below-xstock,fivex,Five Below xStock,Xs7zvvE6QUtYmpMBrz4oWJexS7WSJPwJs7vQsvMCpaG,active,arbitrum-one
+fixi,fixi,FIXI,G1FhY1k9S4Q8P7zpuaQAnzZ1YGwwyiVRQF7EHncMpump,active,solana
+fketh,fketh,Fketh,GWkA9fwAtJDb8BfBAabRY3w7x4jQrboLZd9iWH1v7yuB,active,solana
+flame-5,flame,Flame,9oXA1VWKNiYDYa6VKHBFFBBvZdvuhw1b2eD5Aka7YrVt,active,solana
+flamengo-fan-token,mengo,Flamengo Fan Token,Hf5terE5YuL2e8um8398r6vbsiNcfvwggwUAssgAxeF3,active,chiliz
+flarecat,fcat,FlareCat,BgtTwkskEJ7Akt21eZvj153spm3SyDHysWPryw7w8888,active,flare-network
+flash-trade,faf,Flash.Trade,FAFxVxnkzZHMCodkWyoccgUNgVScqMw2mhhQBYDFjFAF,active,solana
+flashscreener,flash,FlashScreener,H9BkzwHKyBAnKmaxuLPKKRZGu8whbigdhhqQVkRapump,active,solana
+flat-earth-coin,flat,Flat Earth Coin,FRCncx8MiY2QAVj44kcsR8yD1QoF1WNuokKGhNj3jPeg,active,solana
+flat-eric,ooo,Ooo,G6mNZN8o16QBcTqfuEx6FzjiWa94B1XWhfyDxjDibrrr,active,solana
+flavia-is-online,flavia,Flavia Is Online,3HYx6a9whu5a4dnzE62WNXg46MrEmu9LFxutR2YBpump,active,solana
+flip-2,flip,FLIP,GdbJgfLXG5pBEibnrpSvfmXfbNKvyZkLQoTiQLoJpump,active,solana
+flip-coin,flipcoin,Flip Coin,DezaX4JqtoZ9TdUZ5eGbPtQtpzkQFDERuWUMFgnypump,active,solana
+flipr,flipr,Flipr,JCBKQBPvnjr7emdQGCNM8wtE8AZjyvJgh7JMvkfYxypm,active,solana
+float,float,FLOAT,Bv1a7cEj5aRnJQhMw4kRQqAFesMSd5LwcDnUzq52BMmr,active,solana
+floatfuse,fuse,FloatFuse,CzwzQw6eGr9RjF3ZLmEPxcxspSk6csRg9Gpvsnycz5eD,active,solana
+floating-tim,tim,Tim,DWjVPqEX4fPFQ47Xb7EegpGhgWzRviYfPoEWPnxz2CRd,active,solana
+flock-2,flock,FLOCK,FmysnoAQ7ifx3La6C7D9cM5tcpoTxEnakbnZPhrC2pJi,active,base
+flocky,flocky,FLOCKY,9XkR8j3ygnygzAcQaURpyE9e5kDb1gqAbJZxAwzZpump,active,solana
+flokis,flokis,Flokis,EcdKnP5PsjzWBzk4Bmqzp8VYi5L7NAGEPM6wK5K7iW2q,active,solana
+floos,fls,Floos,75DvRjTDpaEbrdUHVomdjfsiXbBi5FwNyctyUgfLooS,active,solana
+floppa-cat,floppa,Floppa,F6Aj973E5vGHyGnVsKC39rAFwnFukF11JmpPQ7xPUFF8,active,base
+flork-cto,flork,FLORK CTO,CnGb7hJsGdsFyQP2uXNWrUgT5K1tovBA3mNnUZcTpump,active,solana
+flow-state,flow,flow state,GYKBbafCYFwd9gYrZuVQ4yYwdHgbxJ1HRQh8jN6Apump,active,solana
+flowerai,flower,FlowerAI,AVyjco9j8vv7ZPkhCpEoPJ3bLEuw7G1wrrNt8DrApump,active,solana
+flowmatic,fm,Flowmatic,Eh1fXbAipe4k7CYR9UMb2bbWmBcpU3HcyX3LWuRVFBLz,active,solana
+fluence-energy-xstock,flncx,Fluence Energy xStock,Xsc5BxL1ucvrQNXZqW3CT8M9gWTko1LPSLLkSVzGe9h,active,arbitrum-one
+fluent-network,blend,Fluent,BWsnyEa1XtsNRdgPaDoA1WVUonF7BBGZTd2zc72NQsWT,active,ethereum
+fluffington,fluffi,Fluffington,6CEjCg7Jo5RV9kFSgKx66rpW19nrsCmccD2bxfwpump,active,solana
+fluffys,fluff,Fluffys,CoRkC3r6MqYuTeMRc7D8JJF7UiUyFWurXGpYy1xQATNq,active,solana
+fluid-usdc,fusdc,Fluid USDC,Ez2zVjw85tZan1ycnJ5PywNNxR6Gm4jbXQtZKyQNu3Lv,active,arbitrum-one
+fluminense-fc-fan-token,flu,Fluminense FC Fan Token,EHt5kkDVXNy6NRscbDwGkiVjTsuzd88iaGokzJMgKb4F,active,chiliz
+fluxbot,fluxb,Fluxbot,FLUXBmPhT3Fd1EDVFdg46YREqHBeNypn1h4EbnTzWERX,active,solana
+fly-001,$fly-001,$Fly-001,2RSbZYTwWchqaj2CvzQmRDPzVJhR1hZoVtpurVA2pump,active,solana
+flying-cocaine-salmon,fcs,Flying Cocaine Salmon,9kcgjPLUB1Twq6NWHd51jGQJsd8Lgc1xZVyioCAWpump,active,solana
+flying-ketamine-horse,fkh,Flying Ketamine Horse,BCXpjsHYmgVpRKdv4EQv1RARhYagnnwPkJjYbvM6bonk,active,solana
+flying-magic-carpet,fmc,Flying Magic Carpet,FXDXLCWYMXmhhMypVxGHCC2sHA8n9d2fHhePViAYpump,active,solana
+flying-spinning-cat,fsc,Flying Spinning Cat,BPJivqTmLmLDjfSn71gp8XaFYDXxNUuM85pMEWAcpump,active,solana
+fml,fml,FML,3BHhMXMyyGGzLcTk6u5iJwTcV7eEGG9bWJrTKUttpump,active,solana
+foam-trade,foam,Foam Trade,2MdCPWNFufmJSZhajSvi1yqBFTB24GQ4ipjNcB8Vpump,active,solana
+focai-fun,focai,Focai.fun,5qsZAnWuR7vMJbiznrJEY2ddVqZXjNYmFvR3eXSxpump,active,solana
+foco,foco,FOCO,7ttfwuBSnbNTgf32gUAT7v9bjdDWsn6pYpp7nmGmpump,active,solana
+fofar-3,fofar,FOFAR,Ha5Z2DfRv6Ar2nAeBLCGWHqzwXKL3of4DqKwzzwpump,active,solana
+fog,fog,fog,6bdTRHhdZenJQYLTxaYc8kH74GBNP9DoGhPnCjfypump,active,solana
+fogswap,fog,FogSwap,CxiR3c9AGqMtE7bg82sLnzpLinXN3kXfcoYeYtGApFoG,active,solana
+foid,foid,FOID,ahkwpv1a1kms86rABihE81QKeHJrhgSBHZVUwoipump,active,solana
+fomo-2,fomo,FOMO,Cx9oLynYgC3RrgXzin7U417hNY9D6YB1eMGw4ZMbWJgw,active,solana
+fomo-3,fomo,FOMO,ZxBon4vcf3DVcrt63fJU52ywYm9BKZC6YuXDhb3fomo,active,solana
+fomo-3d,fomo3d.fun,FOMO 3D,BQpGv6LVWG1JRm1NdjerNSFdChMdAULJr3x9t2Swpump,active,solana
+fomo-6,fomo,FOMO,Huh3G975pLP3WTXKDnsaCTu7enAoFsHMFJCbFLeNpump,active,solana
+fomo-coin-oficial,fomocoin,FOMO COIN OFICIAL,3JN2DbSjNVAKfj3F12BHNaoYdsySEi4DR3CoqMCqpump,active,solana
+fomo-radio-ai,radio,FOMO RADIO AI,B4gipVUHKJ7keVN3MWEYDQCHjkdoXGsbmZoTSJDZpump,active,solana
+fomocat,fomocat,fomocat,67xmJC4zGwmiqFBW6d6Fu3o4vkGEHxs9KKixbHuBpump,active,solana
+food-token-2,food,Food Token,EcK2evV2cDECVsmvY2FxU51eu3fp4w48zrZxuA92AAAN,active,solana
+foodcoin-2,food,Foodcoin,FTu55MyigXns96jz4nTCDDiTCjYJjyrHSceCgG9Upump,active,solana
+football-capital-markets,fcm,Football Capital Markets,Hkpi2SkNWm5LogyY1Bz4zYTq5REVvco2aYWd1tYppump,active,solana
+football-fun,fun,Sport.fun,8cn4JeRLiHTtfX6maZAsipGGyyZPdEcos3s2X3Hw3BS6,active,base
+footcoin,footcoin,footcoin,EUdQbKfHucJe99GVt3HQMUZCQtWtvXFyjvrqDWctpump,active,solana
+footy,footy,FOOTY,24qykEsn4M5WJqh5sYWuF2Xxp3GMyoSdfPxJ6W2qpump,active,solana
+ford-motor-xstock,fx,Ford Motor xStock,XsBNJXGu68cBH5hgFxdqZkeh8cMQv32jeEtZtYTYvfS,active,arbitrum-one
+forest,forest,FOREST,BoAQaykj3LtkM2Brevc7cQcRAzpqcsP47nJ2rkyopump,active,solana
+forever-alone-2,alone,forever alone,8AdsF2QXFA8QkFuQ9TrQW6nEyM4E6yT4AwqgZ5cTpump,active,solana
+forg-2,forg,forg,G4QRtYNRPyxdKwcAqqW3xSeEynDDxEyRvrDT9FJEpump,active,solana
+forgeai,forge,ForgeAI,foRgE7d5FRtvQ2jf9yhV9Cnd1LMB3rxk6dpE7HYdzGk,active,solana
+forgive-me-father,$purge,Forgive Me Father,GqcYoMUr1x4N3kU7ViFd3T3EUx3C2cWKRdWFjYxSkKuh,active,near-protocol
+fork-chain,fork,Fork Chain,66LPmREAYBqPeyidL7LMW7RaJjKbfADbuUMsqatkpump,active,solana
+forma-robotics,forma,Forma Robotics,Z6RHtkv5xrhpHwswaHSP6W1GQkhgqH3fAcA4NHforma,active,solana
+forrealog,frog,ForRealOG,HZ32SiTtw3kYyaHTtTfpHVF8EyXFcy7MBQXeFpnNvQ9c,active,solana
+fortinet-xstock,ftntx,Fortinet xStock,XsWrVR5F8eUgoienkVAQLwjvtzEAUoWWcwhcDzu3qRX,active,arbitrum-one
+fortive-xstock,ftvx,Fortive xStock,XsvL1QcWfqpUM7CQzcNsicatBTZK2dgJRTor3SHUXdD,active,arbitrum-one
+forward-industries-inc,fwdi,Forward Industries Inc.,7GzQgf6DPo6ZANjnbhe9tNCpkGTv3zqHbsDx74jyQf9,active,solana
+foundry,fdry,Foundry,2ZiSPGncrkwWa6GBZB4EDtsfq7HEWwkwsPFzEXieXjNL,active,solana
+fox-inu,finu,Fox inu,3roGjzv4TeaWFN8VN6hfUKAsmoVUrYmmB2Dz3NYF1GAA,active,solana
+foxsy-ai,foxsy,Foxsy AI,CgGWS19zR5xTzgCEcW5Svsuon4hBZwzBwUFimoJStCf2,active,elrond
+frags-fun-game,frag,frags.fun Game,J4Y92jy5Lr9ho1aV41bhguytnzBbsPhZJahmaVszpump,active,solana
+france-coin,fra,France Coin,F9mv7XXbrXZb1sP2JUoswbCB3WHQM4QGMFDTVfnRZMnP,active,solana
+frank-ashford,frank,Frank Ashford,HbPDWSqu8hpVMX6gMjwMDGe5rVgicWo3Qh3Jaojypump,active,solana
+frank-ocean,frank,Frank Ocean,3aqXuwp6HuVXs9vdD9Gpg4dzJaUx443RjK7GXzphpump,active,solana
+frankfrankfrank,$frank,Frankfrankfrank,AYhFJk9ZyKN5aCRwrG78iTvuxnrrLp5q4fGfyBM7pump,active,solana
+franklin-clearbridge-enhanced-income-xstock,yldex,Franklin ClearBridge Enhanced Income xSt,Xs4uZnG2mzZQKgnmuYboj1PRBtascAvWh5NdVMfz2aW,active,arbitrum-one
+franklin-intelligent-machines-xstock,iqmx,Franklin Intelligent Machines xStock,XsGqU2JhofxjZBBhuXAroJGdiyZdvbx64tPx1Mu6DVK,active,arbitrum-one
+franklin-responsibly-sourced-gold-etf-xstock,fgdlx,Franklin Responsibly Sourced Gold ETF xS,XspurdrAqbRJMQfAUEfh88QxE3XbSWxQGu3GneJR6e3,active,arbitrum-one
+franklin-senior-loan-xstock,flblx,Franklin Senior Loan xStock,XsCZJYnCmjs5cYZDMLVxVzvMy5AK2oqsWpobS6SYno8,active,arbitrum-one
+franklin-small-cap-enhanced-xstock,fsmlx,Franklin Small Cap Enhanced xStock,Xs9nAeuqjogYHy2UfL6jYqGmM5MPrRjuz6UYk8H79mZ,active,arbitrum-one
+franklin-templeton-xstock,benx,Franklin Templeton xStock,XsHXhZf6yLqBvcbuswpbio7m6yNTMrMiQWWN7csQMAr,active,arbitrum-one
+franklin-u-s-equity-index-xstock,uspxx,Franklin U.S. Equity Index xStock,XsBNz5UKYqcALjS5Xnm7HesMapyKLxkmfWPGHBek36x,active,arbitrum-one
+franklin-u-s-mid-cap-multi-factor-xstock,flqmx,Franklin U.S. Mid Cap Multi-Factor xStoc,XsZdwvwEAn7KH8bCCo8AkxJmSm4MbaRxcDeh9Gt2VTF,active,arbitrum-one
+fred-the-kitty,fred,fred the kitty,5arEQv5tGJj8UbhnPrc1WL5KMmijCe4FuexCaEXUBAGS,active,solana
+fred-the-raccoon,fred,Fred the Raccoon,HEZTzupnyVebcpJ2PZem4DkStCdpdZCAENy7aUexpump,active,solana
+free-bird,freebird,Free Bird,GYyyeA8Pzp1Biyzp26fvFXaB3Qm43o8e5CfXseVjpump,active,solana
+free-republic-of-verdis,verdis,Free Republic of Verdis,BpAiFPCqjvnz7ETKjxr6ZpEKKnGGBE7rNZUU7A7eBAGS,active,solana
+free-shayne-coplan,eagle,FREE Shayne Coplan,AyxrBmqbzf169oe14XcSDMbgpUV1ntP6thcScYpYpump,active,solana
+freedom-4,free,Freedom,82XVWa4pEfPhZfN3a7ANHSy9iPekmMwm934ZUpkFMUSA,active,solana
+freedom-coin,free,FREEdom coin,FrEeWJreTHUyPgdJ3DWrdRg6X8qogF5zG5qdxMCgXtTy,active,ethereum
+freedom-xstock,frhcx,Freedom xStock,XsCKGVtLBwZ4Z264jSPgPxzm3w6Sm3UkKv5WgHd3ike,active,arbitrum-one
+freeport-mcmoran-xstock,fcxx,Freeport-McMoRan xStock,XsT9Z9BYM5Bp2JAuKVgw1XLdENGyvQwC5C2gAuzeKyY,active,arbitrum-one
+frego,frego,FREGO,F9GqoJRPzQnGzvP7cQzLHB7C22DToHQYWfsPvhKwqrpC,active,solana
+freya-by-virtuals,freya,Freya Protocol,AzVCECC5zr21ikYQne4Xtoh3SVg848duPHUHb3M7bonk,active,solana
+fric,fric,FRIC,EsP4kJfKUDLfX274WoBSiiEy74Sh4tZKUCDjfULHpump,active,solana
+frog-3,frog,Frog,D4Yc5xRjRYcjxtnYG4Ay3mKLYMMF91RBnbuoKk7cpump,active,solana
+frog-wif-peen,peen,Frog Wif Peen,peen77qWZw4XQkvxW1QF6MUJyKNLbqvMzqhkKpB1aVo,active,solana
+frogbull,frogbull,FROGBULL,BDbNwA95183CdqUhx2P6R3fWXbefubVbx2wNnCp6pump,active,solana
+froge-4,froge,Froge,GhuEi5AWtZaWuAda4ysJwMTzU8oMdjiL1bz6eziptT2p,active,solana
+frogonsol,frog,Frogonsol,6NspJqVFceCiU5D1YgVq7waYoC394Vhqxwg7cSJdFtVE,active,solana
+froink,froink,Froink,2yu92oYzBWLAdVpu8BoaLzmM1oxPsHoboay2BXmeDDZr,active,solana
+fronk,fronk,Fronk,5yxNbU8DgYJZNi3mPD9rs4XLh9ckXrhPjJ5VCujUWg5H,active,solana
+frox,frox,Frox,AXzueZQiCjJStGPuGTYt1jyJdG7pcSwjVorWmpN9vm1i,active,solana
+fsjal,fsjal,fsjal,GP7m3USdHDSrNoUzsZqZTboKaJiabFQShzgV2RkFnZyh,active,solana
+ftai-aviation-xstock,ftaix,FTAI Aviation xStock,XsX857TxHhoS3CbRt58me2xx8zcAn6n5kMJScZKrHJa,active,arbitrum-one
+ftf100,ftf100,FTF100,8Gzb4Le3rUkDepM6xtaj7X6cN1xxbrHNXqtMb8Pipump,active,solana
+ftx-token,ftt,FTX,AGFEad2et2ZJif9jaGpdMixQqvW5i81aBdvKe7PHNfz3,active,ethereum
+fud,fud,FUD,Gcku9A4XsNEv42WjHFrpyNJt5u5nwZDDh1BFyrqGpump,active,solana
+fudernakamoto,fudna,FUDERNAKAMOTO,GyK8nknBB92EEEq2LEyUbEcDwjZ86eF98m4Kbrmgpump,active,solana
+fug-2,fug,fug,76Jkgbh2v5pdqBvSKStyxL7Q135dDcuh4eatCFvpump,active,solana
+fujimoto,fuji,Fujimoto,4M79Qjv2Jfjmcq19M41V8QFYohBv2KrgEn9dJhVtpump,active,solana
+fullmoon,$howl,FullMoon,87kdzhXBsdQdc7S9WfvWYvXsesGeRwhEDF7XSLXBpump,active,solana
+fullsend-community-coin,fullsend,Fullsend Community Coin,AshG5mHt4y4etsjhKFb2wA2rq1XZxKks1EPzcuXwpump,active,solana
+fun,fun,FUN,G849nDx4r1vwjibbmpjkZ6pbDWwaMouhkWLq1o8Z5FUN,active,solana
+fund,fund,FUND,JjGQAsJBRQLYmBj41bgZggVLawaa4qoSF77NJsRpump,active,solana
+funless,funless,Funless,FW1r2jQtFjc1dFUUYYZDkeQ62R6fWo4ucty8vpP7bonk,active,solana
+funny-money-2,funny,Funny Money,GVzhPxhxLNBvV7jQJBBa5RvzGexxm6PxcE2NGohLpump,active,solana
+fur-nancial-advisor,fur,Fur-nancial advisor,DQc6FTgu2HiB1PMUkHj8SATCtxsCeeMz5hiaqwk1pump,active,solana
+furfication,fur,Furfication,Eqpvgps4py3nDkgvRnVGv7JsSwBF3oa3i1Zvaszqpump,active,solana
+furmula,furm,Furmula,866Sh46xjH7cW7aW18tBUmGm3xh6EzGTk1Li7YbbmqJr,active,solana
+futardio-cult,futardio,Futardio cult,Cbjr1Nvcay3QWDriyRKtokJ7V4PMknesGxeK8z7Zmeta,active,solana
+future-colosseum,cage,Future Colosseum,gF2fSfar4x1BiZ9n2MLMAVYVWQYzxpsrXC6hGV7pump,active,solana
+fuuuuuuuuuuuuuu,fuuu,FUUUUUUUUUUUUUU,9v9gJt4EymZh9iHLpGGGgX5eXQFMsmg7GKR9Z2xfVeix,active,solana
+fwog,fwog,Fwog,A8C3xuqscfmyLrte3VmTqrAq8kgMASius9AFNANwpump,active,solana
+fxn,fxn,FXN,92cRC6kV5D7TiHX1j56AbkPbffo9jwcXxSDQZ8Mopump,active,solana
+gabin-noosum,noosum,Gabin Noosum,7YHPdtmjuEmgEA9bTWAWNSULacbjADxEKENL3XWL1RXC,active,solana
+gable,gable,GABLE,9uTekAxmx4rqBcR3iGkKmaBwVWMmi7TXEU41frBdBAGS,active,solana
+gabriel,gabriel,Gabriel,2EH5Y18tw366g3VQvXKXKhr4zhYD6sC8X2Ktw3ocpump,active,solana
+gaejook-the-puppy,gaejook,Gaejook The Puppy,5etbzxYXjuCojfsbXGuML3nJeyr7Nf8M31knLACcpump,active,solana
+gaejuki,gaejuki,Gaejuki,43RuMKo4KTNekqjGSBM4NTsnL2dA8kf2MopF12eEpump,active,solana
+gainzy,$gnz,gAInzy,FFgfStKwuF3DSxEeogA69FNkPrkb7XDA5Tw29TBEpump,active,solana
+gajae,gajae,GAJAE,8i6MEfc8eFNcvns7WgW3JRxFWaXumzXFeDWff4ewVdY2,active,solana
+gakster,gak,Gakster,96ugdN1zEe1RShH1xWsMLBbopDvS96WXfvxwRELqUwqk,active,solana
+gala,gala,GALA,eEUiUs4JWYZrp72djAGF1A8PhpR6rHphGeGN7GbVLp6,active,ethereum
+galactica-com,gnet,Galactica.com,3ZELuj8iVdekxTR5a4SVG6VkgR7pHFYTLvyuLJDURSs4,active,ethereum
+galapagos-token,0.000001,Galapagos Token,6Z17TYRxJtPvHSGh7s6wtcERgxHGv37sBq6B9Sd1pump,active,solana
+galatasaray-fan-token,gal,Galatasaray Fan Token,EDzhmkPa5gToYGowjH66xycCRgPmfWNzfqpXdCzsYb8M,active,chiliz
+galaxy-digital-inc-class-a-common-stock,glxy,Galaxy Digital Inc. Class A Common Stock,2HehXG149TXuVptQhbiWAWDjbbuCsXSAtLTB5wc2aajK,active,solana
+galaxy-entertainment-xstock,gentex,Galaxy Entertainment xStock,Xs8q9nMs3HPqxpGqxRXaSrnVcMXPKkXzR9f9XT9doXG,active,arbitrum-one
+galiano,gali,Galiano,9FyERA7vjSDXVEGDskjYjTfymQ7XTqJt6dbVDCWmpump,active,solana
+game-5-ball,ball,Game 5 BALL,3wtnog8YQ4zoY13p8tqwgL9GWz2fxNyQQVJY2kSok7au,active,ethereum
+game-of-memes,gome,Game of Memes,8ULCkCTUa3XXrNXaDVzPcja2tdJtRdxRr8T4eZjVKqk,active,solana
+gameboy,gboy,GameBoy,GKZbA2gDzw3MoxbfRsnrJTNi5uBDrnrz9bq1pNnx6kv,active,solana
+gamercoin,ghx,GamerCoin,Cy52Ts2GwSzdkhCihB5i1Vu6sApzgqktNNFyHbsdgwm7,active,ethereum
+gaming-and-leisure-properties-xstock,glpix,Gaming and Leisure Properties xStock,XsbohnBoBBbXg2scrDy9yzBqeXhNN53F5dcjwFF8XFR,active,arbitrum-one
+ganbare,ganbare,Ganbare,2df9zvw1TSKz8YhTCaMR1Jc7mLUjBmGVuHkMZewppump,active,solana
+gardenfarm,gdn,GardenFarm,E5hMujppMnLLWpXKiRuSrb4ARunB3qoR2cok4W7spump,active,solana
+gari-network,gari,Gari Network,CKaKtYvz6dKPyMvYq9Rh3UBrnNqYZAyd7iF4hJtjUvks,active,solana
+garly,garly,Garly,HNDFkPM2LgAMX6tK38ViwHWzmzuiQb6Kjqt4EHcMpump,active,solana
+gartner-xstock,itx,Gartner xStock,XsfNvqLMCuDnxbtV3BhTm7ckCra1NpCVmokKHpvF9j3,active,arbitrum-one
+gary,gary,Gary,8c71AvjQeKKeWRe8jtTGG1bJ2WiYXQdbjqFbUfhHgSVk,active,solana
+gary-3,gary,GARY,5SRer48NRfmhsut1n4ZwSAVUJAErNjdKcXTMVaxdpump,active,solana
+gary-the-cat,gary,Gary the Cat,8ZCmwpW3MtC5UpNcZf7U4HMvRNTo71syU11BDiAFpump,active,solana
+gas-2,gas,GAS,25E8X8fPnT9AdU1nA78snybnzVxkDvv5rK663Ngrpump,active,solana
+gas-town,gas,Gas Town,7pskt3A1Zsjhngazam7vHWjWHnfgiRump916Xj7ABAGS,active,solana
+gashy,gash,Gashy,DokPYQ33k3T9S7EEesvwvuuAtoQb4pY8NWszukKwXWjv,active,solana
+gasspas-2,gasspas,GASSPAS,GCr352ouzNZkNQd3KZqs6jFuQb8LiYnWsEJSUpSfpump,active,solana
+gboy,gboy,GBOY,svy5ErijNYy9hEVzxknCdwWdZ3NeXJTdpb9Ndnso17f,active,solana
+gcrclassic,gcr,GCRClassic,791hZNiCJy1qGSGzAvqUU8X6gejiBJ2mBV8JjYoVnzBR,active,solana
+gdog,gdog,GDOG,GVmtuUyLDuXNh2gJtHgarEtpqSiwn5965fNv37VeEhk1,active,solana
+ge-aerospace-xstock,gex,GE Aerospace xStock,XsfsBjSZoXXKJsxoSt8TyLYsjhBAKFaDPZTCQbFRirP,active,arbitrum-one
+ge-healthcare-technologies-xstock,gehcx,GE HealthCare Technologies xStock,XsQoxoLVogLGYRRRcFwjdcFQVLxFpCuYfDtvh3vJ2Ft,active,arbitrum-one
+ge-vernova-inc-xstock,gevx,GE Vernova Inc. xStock,XswXzAsMV9kebQjCVtr1btvrQgQ7C4C9kKgH4QYAVzw,active,binance-smart-chain
+geeked,geeked,geeked,EbW1bx4NdjH4aTTUNAP9PRBYTu6qJE12d9vUhvHbpump,active,solana
+geely-automobile-xstock,geelx,Geely Automobile xStock,XsxsXLryvGn9xUBvkzcjNLR9C1krKy8YEySN7yVEyme,active,arbitrum-one
+gem-2,gem,gem,5Bohp4HzEt6V3nY57iSvxM8EAj3iceE13AEpEJixpump,active,solana
+gemach,gmac,Gemach,5zbUuCeYLHVApzANWNSXkKwcEoZsbMghoh8z8HbWTJbJ,active,ethereum
+gemini-2,gemini,Gemini,ARiZfq6dK19uNqxWyRudhbM2MswLyYhVUHdndGkffdGc,active,solana
+gemxbt,gemxbt,gemxbt,68YY6KjfnmPuQubYkFTsmXGaF2FuwcxumWLFxb6cpump,active,solana
+gen-digital-xstock,genx,Gen Digital xStock,Xso2H7vbDS6HVokLUecSG5GvWAZXjH7PEHAH9rAYXUP,active,arbitrum-one
+gen-z-quant,quant,Gen Z Quant,3an8rhdepsLCya22af7qDBKPbdomw8K4iCHXaA2Gpump,active,solana
+gen-z-social-team,genz,gen z social team,h8aN5bPGMxe1P9j4duNDwRHd4xfF22xren56BmZpump,active,solana
+generac-xstock,gnrcx,Generac xStock,XsAiJ9xc1eBoVEz4npaJqySHLrpCoyo1oFfJJpYSXPW,active,arbitrum-one
+general-dynamics-xstock,gdx,General Dynamics xStock,Xsgk6nv6V81zQms4mcvUiEtLDdVueXfWPRCaxayqkSN,active,arbitrum-one
+general-impressions,gen,General Impressions,Dzox5Ytp6ZU54h3uutcp4MXw3ZnBxR21H5Zx4r4qpump,active,solana
+general-mills-xstock,gisx,General Mills xStock,XsKfQxVh7wasRmzPQEs4qvnmayt5KTX1CqvQdJ8XcSJ,active,arbitrum-one
+general-motors-xstock,gmx,General Motors xStock,XsSFgHPgZgYNSuz1ttNHNp8zUBBMZGngFcMMfKPK6JQ,active,arbitrum-one
+generational-crashout,crashout,Generational Crashout,7dsAXucdbXzhT8peJVfLvc7oWBjHqBUQZfc8VBZ3pump,active,solana
+generational-earnings-mechanism,gem,Generational Earnings Mechanism,GEMvEjH73cXzVuBJKKbejf2yKUpkvv8JtrrSd6YHVKYe,active,solana
+generational-wealth-3,wealth,Generational Wealth,GFRxeCdpomjJaYQEuwPDAPghyBD3H9zqnWY2HJPjpump,active,solana
+generational-wealth-4,genwealth,Generational Wealth,5gdkymiHDBetTnCBjr1YAeqMCeGJKVFRkumrAAgmpump,active,solana
+genesysgo-shadow,shdw,Shadow Token,SHDWyBxihqiCj6YekG2GUr7wqKLeLAMK1gHZck9pL6y,active,solana
+genius-2,genius,Genius,24kAN3xiQZba11BrgEsM9qfcqkD9xM7fBxnizkENpump,active,solana
+genius-token,pock,Genius Token,76r29NpnRW8PAxpnSnVBFcZPUcukgvno1Kkiysg8pump,active,solana
+genopets,gene,Genopets,GENEtH5amGSi8kHAtQoezp1XEXwZJ8vcuePYnXdKrMYz,active,solana
+gentle-warrior,gwar,Gentle Warrior,Fczgz91jYK6HEQmRhBhUBtAaBabLnyi8RtujacN3pump,active,solana
+gently-used-lada,lada,Gently Used Lada,25JUPL6ksapY1iCLWkFcSaXaA6Ar3W7JDCdPjeSApump,active,solana
+genuine-parts-xstock,gpcx,Genuine Parts xStock,XsAB7oiJL94kURXya1i35Rv9ZoY9EoJSWM3dQ9mZp7t,active,arbitrum-one
+geodnet,geod,Geodnet,7JA5eZdCzztSfQbJvS8aVVxMFfd81Rs9VvwnocV1mKHu,active,polygon-pos
+geom,geom,GEOM,6dX5M8DY6VTFtVRX5yzWn9RE4MkJTyoAVbAodk6cpump,active,solana
+george,george,george,Hbpjmu51QXzwojmtvnzzFtwpgYdP8SUwxTTDACGxpump,active,solana
+georgeplaysclashroyale,clash,GeorgePlaysClashRoyale,6nR8wBnfsmXfcdDr1hovJKjvFQxNSidN6XFyfAFZpump,active,solana
+gerald-the-dolphin,gerald,Gerald The Dolphin,v5g2uxKKpSAUXkCw8d51A2r9jvBJLDJD7jFPkTSpump,active,solana
+germany-coin,ger,Germany Coin,52DfsNknorxogkjqecCTT3Vk2pUwZ3eMnsYKVm4z3yWy,active,solana
+gerta,gerta,Gerta,DLvWoNT1d5iSX2T1aUUBzRdGbSef2xW3MwJBKtewVW6h,active,solana
+get-rich-or-die-trying,grodt,Get Rich or Die Trying,6V4QLouv2HTbae34hBjLgW5Qc3kdquqFLBsDS3scR1CH,active,solana
+get-rich-quick,rich,GET RICH QUICK,5oUzkFsCFMJJ23Z6Ghev5m7FjE6TtrqZJXUS7V5Smoon,active,solana
 get-shit-done,gsd,Get Shit Done,8116V1BW9zaXUM6pVhWVaAduKrLcEBi3RGXedKTrBAGS,active,solana
 gfl-environmental-xstock,gflx,GFL Environmental xStock,Xs7pKrTAgPBaXjiZbGm8QQK36GRRX1Vsh7pTndjhxng,active,arbitrum-one
 ggez1,ggez1,GGEZ1,5cerJBJD7q3xfi24JVxSoP8AqeavuUatJtrfrXVokZR3,active,binance-smart-chain
@@ -2449,6 +2441,7 @@ hodl-7,hodl,HODL,Hh3oTaqDCKKfdBgsQEvxp9sUwyNf8x9qmKqEMLBWpump,active,solana
 hodl-coin,hodl,HODL Coin,14TGkkYQQeNj5pAKKZf8VGJQJfDagdX1t4QX4Rc3bonk,active,solana
 hoge-finance,hoge,Hoge Finance,74gUPK636nrieDT9kLSgF1peWg5BB7itNkjF2BkMDwZj,active,ethereum
 hogecoin,hoge,Hogecoin,FVzqGqRmr4UH1Fif6dewmwbJ1p4YUZCu8dcw4Efopump,active,solana
+hokori,hkr,HOKORI,5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump,active,solana
 hold-2,earn,HOLD,8CuPzHKuZQUyYbear8fi3u6iuTY652WVZT2cHZ2yeNbE,active,ethereum
 holder,doggy,HOLDER,BS7HxRitaY5ipGfbek1nmatWLbaS9yoWRSEQzCb3pump,active,solana
 holdflow,hold,HoldFlow,Es4RvTdJNyJZ3iCDvQ2vnd1QhB49dWB8Pug4kbrNBAGS,active,solana
@@ -2495,7 +2488,6 @@ hot-bot,hotbot,Hot Bot,8nnaeWCw8mUypcGAgbmSuzAT85uWx4UN12adDrMhXrGF,active,solan
 hot-doge-2,hotdoge,Hot Doge,7bdPWWy7qbVZgjzR5fr5dQK3nohZ96HB5Ey8Jyaypump,active,solana
 hot-mom,hotmom,Hot Mom,H4SFaUnxrZRoFnhBeotZnuqw4mfVtJ2nCvGrPmQupump,active,solana
 houdini-swap,lock,Houdini Swap,App2Sp9pgmQG7yD6uVaygULxALf4TpfALgnhHEkJimih,active,ethereum
-house-gold,hold,House + Gold,BR4sacH5vBdoJsdV7aC3X4JZTAAtBPFsDEQsGLy3pump,active,solana
 house-of-the-people,hotp,House Of The People,7cdrkiEUHp2d9BpUUCc2s7biPoA3AuRv7KRTzC8qpump,active,solana
 housecoin-2,house,Housecoin,DitHyRMQiSDhn5cnKMJV2CDDt6sVct96YrECiM49pump,active,solana
 how-to-become-a-plumber,plumber,how to become a plumber?,2Pah9ZUfpii27ABrWfQorzdW8FSJimxj6izFr4oGpump,active,solana
@@ -2540,7 +2532,6 @@ hyperpigmentation,$hyper,Hyperpigmentation,Aq8Gocyvyyi8xk5EYxd6viUfVmVvs9T9R6mZF
 hyperskids,hyperskids,$HYPERSKIDS,GwkEDwePTa6aFosh9xzAniGK1zvLrQ5yPJfLnqwmuyhG,active,solana
 hyperswap-ai,hylx,HyperSwap AI,7sYAhEucFNkme29jHqSeFYNenAgD8krH9KmJeUs8Un43,active,solana
 hyperwo,wo,HyperWo,76RZeKinKT3jRx7aQZsV8TuDfB31f9HAQLwqp4Vcpump,active,solana
-hypurliqwid,hypu,hypurliqwid,iJMcUZNW9KXVXwkTMJMXZWgGrs8EPwVUK7xxHvxpump,active,solana
 hypurrclaw,hypurrclaw,HypurrClaw,97XwkY2xLEH8Nhzfv2eqtSXut4PQb77kx9J3k1atpump,active,solana
 hyre-agent,hyre,Hyre Agent,2HtyE1W7fE2cdoYxR5fsukr9AyoQGpJep14NAVBMpump,active,solana
 i-am-alive,alive,I am alive,CAfMe9iv3C82XHAq14XeJuQ6yo3FswfxNDeMP5Nfpump,active,solana
@@ -2764,7 +2755,6 @@ jupiter-exchange-solana,jup,Jupiter,JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN,
 jupiter-perpetuals-liquidity-provider-token,jlp,Jupiter Perpetuals Liquidity Provider To,27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4,active,solana
 jurassic-finance,rawr,Jurassic Finance,4K1m7gAMDKzrxQn68yuZAd767w57Fw7Ykw69dG3umeta,active,solana
 just-a-bone-guy,boneguy,Just a Bone Guy,83SDWc8CaGWwMTFwo1pmktB18SEH84DLbD9AikG1pump,active,solana
-just-a-chart-guy,chartguy,Just a Chart Guy,HFyN8wr8B9AY5VeWgWTaWxSowVjpkXnDjPJ7DJUrpump,active,solana
 just-a-chill-cat,chillcat,Just a chill cat,DeaY79QpPqArVG4PuLxvvAZeg31zfFaxhvT7ybTspump,active,solana
 just-a-circle,crcl,Just a Circle,HyU6PuA4oDPxnEpP7E3MGc4u6MQ4m31LZihTF7RPbonk,active,solana
 just-a-coin-2,$jac,Just A Coin,E714f3oiK3sA8WGBBpmgx7Vkptz7Xh7H9YNWjpkLpump,active,solana
@@ -3122,7 +3112,6 @@ mad-coin,$mad,Mad Coin,Fa7ZE9nCEYnrHsnoeHuhEExJpchtrBtKXnWe6CgHpump,active,solan
 made-in-america,mia,Made In America,Dy7M5B3Z5GnyhyHKkcHRFpYxw6eyiF1gqsDTBiT4t4oQ,active,solana
 madlad,mad,MADLAD,8H1qfZSZjmfCeRvh1AdUX5LqXw6Wuem1KCWUf8t4wivu,active,solana
 madrigal-pharmaceuticals-xstock,mdglx,Madrigal Pharmaceuticals xStock,Xs6hbDwJ8wr1zoxLusdhY2Vxjfz5C2doLVgZdZGRqvz,active,arbitrum-one
-maga-dog,atlas,MAGA DOG,D4n99BqHGvdL3ExyvdETV6Y4rWXkf2WwRxhaV1Epump,active,solana
 maga-doge,magadoge,MAGA DOGE,8igRQGU3C1dAMrgc5qJWbZr8Bo7zxkucQvq2eFkgZMMW,active,solana
 maga-pepe,magapepe,MAGA PEPE,2Xn4cBcrksaBMMxw8EbwuxY7iG8HUiZx1XEiCXQsGeSo,active,solana
 maga-shiba,magashib,MAGA SHIBA,2ZRsj42U3Pt5dSfKbizp3HVygCEsLijwYBepKUMqvCxW,active,solana
@@ -3420,6 +3409,7 @@ moon-rocks,mrocks,Moon Rocks,moon3CP11XLvrAxUPBnPtueDEJvmjqAyZwPuq7wBC1y,active,
 moon-roll-coin,mrc,Moon Roll Coin,5HsZR8eG7QpQcN8Mnp8oFdENRkJMP9ZkcKhPSCKTJSWh,active,solana
 moonbag-2,bag,Moonbag,B9jYrBoCPN7FcXVHe56KXsYgJE5gbTxsadjvyFiVpump,active,solana
 moonbirds,birb,Moonbirds,G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG,active,solana
+moonboy,moonboy,MoonBoy,GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump,active,solana
 mooncat,mooncat,Mooncat,FNP2Dw2GU5wPBZgVCcerbEemV9dVfvQrThEor1jmoon,active,solana
 mooncoin-3,mooncoin,Mooncoin,D2QvT2fgdvaLxDLiTFjHeRqeZFXU8UqFdJr7xcgHmoon,active,solana
 mooncoin-4,moon,MOONCOIN,8vVHBmASTSFAYEFNQg3qxQQJQ5vBoAVRWYsdgEahpump,active,solana
@@ -3609,7 +3599,6 @@ nongfu-spring-xstock,nongx,Nongfu Spring xStock,XsZHUEeic6QiGEadqCje2zBoTxNX1B38
 noob-2,noob,NOOB,6nGnXdsabPPJ88CsrigJUA7QY6Ag4PbRZkRJqEKypump,active,solana
 noodle,noodle,Noodle,7cEgQdp8JTXvBrpjSzji7bLEeCHWENRwX62B2Ep97k5H,active,solana
 noooomeme,noooo,Noooomeme,4E3CrfKrPWmnE2kFrdeRKyiovpUWpUXHtqXpXzZZsxZ2,active,solana
-noorung,noorung,마라도의 파수꾼,5Vt84ukEKHuxYA7wjH3PDwCzTGumPS7MDNGX4cFLpump,active,solana
 nora,nora,NORA,3Yie9s6iuEmk8aiXYC19xaq2iccTuFzyfKBWv6gFpump,active,solana
 nordson-xstock,ndsnx,Nordson xStock,Xsgfrh1tHEuCADVTuQDZiG5LRcVYeEU1wKT3YKuucbA,active,arbitrum-one
 norfolk-southern-xstock,nscx,Norfolk Southern xStock,Xs4UsCDQKKJqHjidgoZBHUW9emLD4njpLPsYesp4ZpZ,active,arbitrum-one
@@ -3783,7 +3772,6 @@ opengenome,ognome,OpenGenome,E2mphwn17yszY9BjPaqPfZ5qmAgo1oWALTCu8me5pump,active
 opensvm-com,svmai,opensvm.com,Cpzvdx6pppc9TNArsGsqgShCsKC9NCCjA2gtzHvUpump,active,solana
 openvecta,vecta,OpenVecta,4VBvCEMrPEU6yYF43pdahJafdHGaRxtMtKENqYpnpump,active,solana
 openverse,openverse,Openverse,78B31QV1rtyoe2EYvVNjBVjeowyrtcH5FPTE4tCypump,active,solana
-openworld-app,owa,Openworld App,6cEeWxTBe6TcE5SsFRAXPUYsid8EbaRDQ1PkoopSkdkT,active,solana
 opeq,opeq,OPEQ,9tpHqTJ2d8jMZJjZzsf9MCfnCEmbAjsqjPJ56PzSpump,active,solana
 ophanim,opm,Ophanim,oivfZhbjZbGuH11ihim7dCRnUKi8tuj6gbQRqGMpump,active,solana
 opium-bird,opiumbird,Opium Bird,HmCxqpgxaQng3A73F7vLgJjc9sr6ACFt8CEJwWY2hMGR,active,solana
@@ -4500,7 +4488,6 @@ rubrik-xstock,rbrkx,Rubrik xStock,XsJRuk3Mn8wSkc3aTkG2oqxFJiZqC3YU3gmNZSFbLvb,ac
 ruck,ruck,ruck,DKqgMMtEiAMXR8iz4tpVXgnmL8Bgzbu4XPyUrZWrpump,active,solana
 rudi,rudi,rudi,2rVgh6tcU1Hhk58XwD631E2D6iqLV28prSdpBXaLbonk,active,solana
 rue-cat,ruecat,Rue Cat,AMKKkovbUqr5cxmsg22KxTgaRXq6z4f8umrze4JKpump,active,solana
-rugproof-v2,rugproofv2,RugProof v2,2yHXtrPGH6G8H51nCeN5LbohemtAdgu4uWLjyGYKpump,active,solana
 rugriot,rugriot,RUGRIOT,EWuKfiF8mQFo4YWtKbALzyFtYMhxePjs1HJ4eCG9pump,active,solana
 rune-2,rune,Rune,9fAT1fVVEKMEL6rUeYxSYU8ZjQ5dSiTzAZYTdiPvpump,active,solana
 rune-pups,pups,Pups (Bitcoin),2oGLxYuNBJRcepT1mEV6KnETaLD7Bf6qq3CM6skasBfe,active,ordinals
@@ -4616,7 +4603,6 @@ sealwifhat,si,sealwifhat,Fxgdfsy1Z5Mvh53o69s2Ev6TGxtAJ1RQ5RJ5moCpKmQZ,active,sol
 seamania,seamania,SEAMANIA,9n7PCZLVMG9sEViRwz2cmaR4eM72R3ekWuBdEzZppump,active,solana
 sean-dynasty-prosper,sean,Sean Dynasty Prosper,8PGyHCKvSUjezHkV7KLwMacnmSJLe1YbRM1zvDVApump,active,solana
 seasons,seas,Seasons,7GdpaeSzvkx1a78rRkU11KstM1x8naMmMmmpWQnQSEAS,active,solana
-sebasdev,sdev,SebasDev,5tiRQ5jPyZPNqmmpCStdLPX9i9HMgWCoUPcFynTwpump,active,solana
 seccash,sec,SECcash,3oKUDGkNqbfKKrYNALjCX3kPsvDTjawnsf9v4dkneUC7,active,solana
 secure-legion,secure,Secure Legion,GFJbQ7WDQry73iTaGkJcXKjvi1ViFTFmHSENgz92jFPP,active,solana
 sedux-ai,sedux,SEDUX AI,5Kh2xc7X2qfRig2DZyGkuEXw7jeXUXoei7U6GBjfpump,active,solana
@@ -4953,7 +4939,6 @@ soyjak-2,soy,Soyjak,8zsZESzrGoYVi1dVH4QNWXJ2EfW4v287aEGNiDvQpump,active,solana
 soylana-manlets,manlet,SOYLANA MANLETS,FamUNkepHXkVxjWHeMSpJmD4xVhCSyNnUG9GVsdmR2xQ,active,solana
 sozoai,soai,SōzōAI,2uic5Siiu6kwPoHZDHnhvH1MySx1vmLkVmzUTkc3pump,active,solana
 space-4,space,Space,2MU93nLHhDsHzgEYBKbVbwLDd2pi71ubGp8SkEv9dZwQ,active,solana
-space-troll,spctroll,SPACE TROLL,FoePfchN3A6LeJ2jvN8uVe4No9pK7zHYhhgD3Qidpump,active,solana
 spacecat,spacecat,Spacecat,9fLGtf1rRkYd6Dy93hvYh2r8T8Wy2EPa6WHC5ibgpump,active,solana
 spain,spain,Spain,5J66Ept1vhnkdWy96SFGRFkABJLu6372NoGQ4Jvnm1QF,active,chiliz
 spain-coin,esp,Spain Coin,8uz7r3yQq8xnwBfWCoQGAftyYKgUz8wMQWod884nerf4,active,solana
@@ -5441,7 +5426,6 @@ toadlayer,toadlayer,TOADLAYER,2FW3eNWNKSkJFdrSUwPC2U8zxu9MjExgVYxR5Wd7pump,activ
 toast-xstock,tostx,Toast xStock,XsXWXoWAzEo22ggADuXQeauMWxwgMS3em44tRBX2Vsx,active,arbitrum-one
 toaster-trade,toaster,toaster.trade,2xMNNityqHbafNAgNBF95phKcdx97qahJMwkUh4Bpump,active,solana
 tobi,tobi,tobi,HPueqQjSgaSatMBKrvBvAnRmc6jnr51cPM1EjUJVpump,active,solana
-toby-2,tby,TOBY,2k2Smcn2CNygC4gocaipRUMzeqnqPtGg3S6e72j13jBM,active,solana
 tocagg,tcg,ToCa.Gg,CwjWKarykhGRoBHpeKJDRCo3Gsp6woxCQEaM8uSbjupx,active,solana
 todd-2,todd,Todd,7uNUAogctSAby1pZUAt2QmBpe2bradWeep78adZmpump,active,solana
 toescoin,toes,TOESCOIN,6ehEcTMCc85aNF4x9CWx8HuvWGhxQtvKdhKVf2HDpump,active,solana
@@ -5508,7 +5492,6 @@ trencher,trencher,Trencher,8ncucXv6U6epZKHPbgaEBcEK399TpHGKCquSt4RnmX4f,active,s
 trencher-broadcasting-company,tbc,Trencher Broadcasting Company,BbbwE8rudhjK4husSRc37X54mYyDBRcykJ7fk5oHpump,active,solana
 trenches,trenches,Trenches,EU1q1FfzCPG9QHZZQvy1fL7vmisWtBApMcaiaWsVpump,active,solana
 trenches-game,trench,Trenches Game,BzyKa1FGjs2EUpu3GGDibY4xdygn5evAiRboKmETpump,active,solana
-trend-bot,trend,Trend Bot,D2WtV5Jpb1yVcDfJLAhUaS5DLN1J3Rb3LDFYrRBrpump,active,solana
 trendtrader-pro,ttp,TrendTrader Pro,5iqjhP5ig6JWdXQf6hYAwojZeMf11pTCvH87gCQtpump,active,solana
 tri-sigma,trisig,Tri Sigma,BLDiYcvm3CLcgZ7XUBPgz6idSAkNmWY6MBbm8Xpjpump,active,solana
 triad,trd,Triad [OLD],t3DohmswhKk94PPbPYwA6ZKACyY3y5kbcqeQerAJjmV,active,solana
@@ -5730,7 +5713,6 @@ vici-properties-xstock,vicix,VICI Properties xStock,XsN9HmM3TqbY317obKz1fYbRvR81
 victorum-2,vicpay,Victorum,HTJKotaFtAmc66UuWHqxnr6Z3tdMWWEn5mP6X69SLKYB,active,solana
 vida-global-cto,cto,Vida Global CTO,8K5X85PAJHAAVSvYaAzgVPPAPsqqHmvx16ZyBiscYF8L,active,solana
 viking-xstock,vikx,Viking xStock,XsEWryPA68Tddfrw31uSv18aysuZ6gb4vszk856hqQ6,active,arbitrum-one
-village-boy,villageboy,VILLAGE BOY,7N6LiPfbb9PPhvQ5wRVMGPyQucbY52ExKcKsVs6Cpump,active,solana
 vine,vine,Vine,6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump,active,solana
 viogram,vgt,Viogram,v4VWLfeAWhVfhAeFBpKebRsfX9NbFNf93duDq7vCVGT,active,solana
 viper-energy-xstock,vnomx,Viper Energy xStock,XsW8ts3iGPo8pxif5eFMv1Rnx6xE5Yw57Zhz2xYdhYL,active,arbitrum-one
@@ -5752,7 +5734,6 @@ volatility-shares-2x-bitcoin-strategy-xstock,bitxx,Volatility Shares 2x Bitcoin 
 voldemorttrumprobotnik-10neko,ethereum,VoldemortTrumpRobotnik-10Neko,2kj1MLqBPnhCTyjxT3MtJhcktJHxgR7s4EDu18khsvgj,active,ethereum
 voldemorttrumpshadow10neko,ethereum,VoldemortTrumpShadow10Neko,3q4QK2LamNkMXULquJzHLqitMHyBHJ2ga52WSQ1nhpos,active,solana
 volt-2,xvm,VOLT,FRsV3m924aGpLMuEekoo3JkkMt1oopaM4JY9ki5YLXrp,active,solana
-voltaic-finance-systems-token,vfs,Voltaic Finance Systems Token,9VfYm416nEB6iuP8h4Cb9xks7tcdvbwknuMCGEBXpump,active,solana
 voodoo,ldz,Voodoo,E5ZVeBMazQAYq4UEiSNRLxfMeRds9SKL31yPan7j5GJK,active,solana
 vort,vort,Vort,9h66V2NiHU3PpviwceSg4KZ7xqStLTDej58o5pdhpump,active,solana
 voxel-voyages,voxel,Voxel Voyages,6DEvB7wEj1iR4mMe4Yji7n1L7hiz9BCd4tBWiLVvpump,active,solana
@@ -5788,7 +5769,6 @@ washed,washed,WASHED,4cCyEZoBVPepCK3MUR1PahCgehF9n9dUDHPJenW4pump,active,solana
 waste-management-xstock,wmx,Waste Management xStock,XscZ13Vr2dH9GV8vxVAgFsXz2YMoDCAz3QanuCcwsr5,active,arbitrum-one
 wasted,wasted,WASTED,GexThZHgaswpAQ7Fi8QrHFubjPimUNSYhJiAA7XZpump,active,solana
 water-4,water,Water,BEaQ6StD98khBPqKjT4mLasqoDa6RuBCXcK4aNMFpump,active,solana
-water-5,water,Water,WATERR4RJzjvDGZjuMhiy155f6uA9qbbjNFfRPvAKfP,active,solana
 water-coin,water,WATER Coin,B6h248NJkAcBAkaCnji889a26tCiGXGN8cxhEJ4dX391,active,solana
 watercoin,water,Watercoin,D6qB6husvNXx6vbHDaCf1xRRxeEya4j5XQ5ojravpump,active,solana
 watermelon,wat,Watermelon,8nZZoqBYy13LcMiso4ZdNLRK8BpymJAbyfVdZ1RcEBAq,active,solana
@@ -6390,6 +6370,7 @@ baddiecoin,baddie,baddiecoin,57Tfcj7Ak3qpBKQQ2k5LTrsJLg3csDdY7Q1rC6y5PumP,inacti
 badger-badger-badger,badger,badger badger badger,8kp7gVCTWVbNP257A7MHgsYheshqYGnqWbApS6f3pump,inactive,unknown
 bagless,bagless,BAGLESS,GvkxeDmoghdjdrmMtc7EZQVobTgV7JiBLEkmPdVyBAGS,inactive,unknown
 bainance-labs,bainance,bAInance Labs,4tViJmZ7LKREaqxrh3tXeCB5TfK7o67W3WhykHrr49ZC,inactive,unknown
+bakso,bakso,BAKSO,FqnqT1GKi8S4Gyk5wnSKvJjXW48HqGtKJt9WS4o2pump,inactive,solana
 balance-tokens,baln,Balanced,BH4TZqN9TXnkjiLEQZ9xuXo85YaGoonM4PHpcjHEoTAx,inactive,unknown
 bali-united-fc-fan-token,bufc,Bali United FC Fan Token,3pBn4BrVMsS93Lytj6Cf28WbxsJXdGevVb2iedywmk61,inactive,unknown
 balisari,bst,Balisari,EYDEQW4xQzLqHcFwHTgGvpdjsa5EFn74KzuqLX5emjD2,inactive,unknown
@@ -6401,6 +6382,7 @@ banana-bucks,bab,Banana Bucks,2Dzzc14S1D7cEFGJyMZMACuoQRHVUYFhVE74C5o8Fwau,inact
 bancambios-ax,bxs,Bancambios AX,pH5wWJc3KhdeVQSt86DU31pdcL9c8P88x2FQoKEJVHC,inactive,unknown
 bancor-wormhole,bnt,Bancor (Wormhole),EDVVEYW4fPJ6vKw5LZXRGUSPzxoHrv6eWvTqhCr8oShs,inactive,unknown
 bandly,band,Bandly,CQE5X4RNM49VrewHZgN9eSSZyeMuGuDquM4D6B62pump,inactive,unknown
+bane,$bane,bane,BMocPvavt5CLXvJpQohTRbg17WhPMfkFxibHEQpSpump,inactive,solana
 bankcoin-2,bank,Bankcoin,k5AMg1yUxaYTNXpVDpkrVn8VSgBe9K4t1pQYVCzbonk,inactive,unknown
 banned,banned,BANNED,EecSMXvvhszENGs7SAWMejLgBHBAhCvkMDWY88JR7hog,inactive,unknown
 bansky,banksy,BANKSY,BXFD1Dd1AT87MADC6SYZ95QQQjrTKEnDRwvVhAiLpump,inactive,unknown
@@ -6568,6 +6550,7 @@ bookofbullrun,$boob,BookOfBullrun,BGehTcKraAndWS3B6cq7UVUXQy4uDY49tANEprsTrUo7,i
 boop-3,boop,BOOP,Gx2yQqgguqpKwGCrrgx4dr8toTYevczEtGd6B1pKpump,inactive,unknown
 boosey,boosey,BOOSEY,9W2f1XcQrMqcDpfzXL9kjBtjNwCkpFq27X7eqtBynieS,inactive,unknown
 bootstrap,bootstrap,Bootstrap,2wP76beSJ8NB8bgFEkZkQCGtWErxqkxTYEGjx9jYpump,inactive,unknown
+booty,booty,BOOTY,bootyAfCh1eSQeKhFaDjN9Pu6zwPmAoQPoJWVuPasjJ,inactive,solana
 boppy,boppy,BOPPY,2kATD4v94ahnHyB8rHywAdLUwWAWAiDq9heMqmVEpump,inactive,unknown
 bored-ape-social-club,bape,Bored Ape Social Club,BgeRyFWWGHeVouqfHfcXUxmvfkgekhrXYVqQWf63kpJB,inactive,unknown
 boring-protocol,bop,Boring Protocol,BLwTnYKqf7u4qjgZrrsKeNs2EzWkMLqVCu6j8iHyrNA3,inactive,unknown
@@ -6593,6 +6576,7 @@ bridgador,gador,Bridgador,89BPPewuSzJKLxyWHeTyadnTQURxp1MNSKjNFELpsLjz,inactive,
 bridge402,bridge402,Bridge402,86Qzt4Dpx51pYGj7TscfEEBbTspsnQJQpNQxodm6pump,inactive,unknown
 bridgesplit-brand-index,bbi,Bridgesplit Brand Index,GRsoqmhsS7fCLpEqqE7oRM92ag3WVy8VbJAi6KfWSeHS,inactive,unknown
 brint,brint,Brint,8MAVnQXfe7yWK13PzrfPSX6TPyQ4cYx3X1fupP7kpump,inactive,unknown
+bro-3,bro,Bro,BdDUwvG4ozPFi7mR8RACmdgKztTJ9ZGFHvofD7ubpump,inactive,solana
 bro-if-i-held,if,Bro if I held,CXXed5DrpgNVPfyMzjTMeBarcCe2c9VTBpU99cbJpump,inactive,unknown
 broccoli-the-gangsta,broc,Broccoli The Gangsta,7khNaohYC7sLtRWR8xE4XL2uXVovr5TNKh3PnLtLiE4v,inactive,unknown
 brodogcoin,bro,brodogcoin,6h5QZc6MoMyZL471g2K5WCyQVpBaeh8AhUXGK6fTpump,inactive,unknown
@@ -6915,6 +6899,7 @@ culture-2,culture,CULTURE,3zu566b1F47koogyGwwmcCDeo4dnE8zaYCtWYmBfpump,inactive,
 culture-of-solana-token,$cost,Culture of Solana Token,B2aDbn9LuMHVNxcLnXsrP8SwE83W39w7UbkiMmVrpump,inactive,unknown
 curate,xcur,Curate,35r2jMGKytAJ7FyKfKRHPanT8kpjg3emPy7WG6GANCNB,inactive,unknown
 curiso,cur,Curiso,8TbsZ3yH1mBHytVpmMn4qED2UeF3FgWUVt1pd5RBpump,inactive,unknown
+curly,curly,Curly,4gWDfyqELKDoVv1xv3NczHEpMgWDg5kDXZMHmvsypump,inactive,solana
 curve-dao-token-wormhole,crv,Curve DAO Token (Wormhole),7gjNiPun3AzEazTZoFEjZgcBMeuaXdpjHq2raZTmTrfs,inactive,unknown
 cute-cthulhu,cthulhu,Cute Cthulhu,DnFxs7eCaJBXwMqZD8iZLeiM11cTdvfFp7Qit9usWqY8,inactive,unknown
 cute-style,cutie,Cute Style,G5MUYhGpF4rAycarEEcN5TXqA1kfHEjEWCQEvDzHpump,inactive,unknown
@@ -7159,6 +7144,7 @@ dubs-fun,dubs,dubs.fun,EizEFyqCs2H9134697crr61cfKbepew4xWHU9HPaTUpq,inactive,unk
 duck,duck,DUCK,DuCkgU1FxJiMRrpP1y7ftZrjuYsk3S1TXF16CF2hPpy9,inactive,unknown
 duck-in-a-truck,diat,Duck In A Truck,DUCK697yujJjDERVUNG21tiiqvPp28w5fuVu9TZZXqtS,inactive,unknown
 duck-punkz-universe-floor-index,dpunkz,Duck Punkz Universe Floor Index,McpgFn2CxFYFq6JLiBxeC6viNfebLsfsf9Sv5wcwKvL,inactive,unknown
+ducky-3,ducky,DUCKY,97TgtAnya3WC6fDRhzeeV7B5ngLnemP6YFjxnxYxY8ng,inactive,binance-smart-chain
 duckyduck,ducky,DuckyDuck,DE8NNksD5m3Kd4ohJAzTwJHLss9zbXdNUegEoL4QxD4C,inactive,unknown
 dudu,dudu,Dudu,HXjiARvkzib4NabiMGS6GPsb5xTGyDpuympVHzP3pump,inactive,unknown
 duel-fi,duelfi,DuelFi,FiQBQdASK3AJVZfE7Nc5KwHvQiTd8YepsHAexopPF1eS,inactive,unknown
@@ -7198,6 +7184,7 @@ ego-ego,ego,Ego Ego,egoS1kE1g4JuExTcvG6bB6cg5LWpACQ469uk6DTMuJq,inactive,unknown
 egypt-cat,sphynx,Egypt Cat,5t4EVfkb5QU8NZXmTzcSK2bQsNWUr2HL64rRb8i6wpat,inactive,unknown
 ekko-platform,ekko,EKKO-Platform,89S9RdgynPq5odSRmcCDAzg26iYuRw4wqUmzMbjUpump,inactive,unknown
 el-changuito,chango,EL CHANGUITO,keE9SBRapLV2oUMzwy9htNZoZqRVNAJvYgioKVHpump,inactive,unknown
+el-dorito,dorito,El Dorito,FgWto1nfArQTpg3o74sYkti753caPfHNXHG8CkedDpMg,inactive,solana
 el-gato-2,elgato,EL GATO,CBfdnW9BrZX4xJMc33h4dotzf7sqJr8x7wWXUVee6smn,inactive,unknown
 el-wiwi,wiwi,El Wiwi,67VcrASAt3MPjf2tbiXJvoLf2p7kQHZUQ1UHwxFzzzCV,inactive,unknown
 ele-elephant-stewardship,ele,Ele Elephant Stewardship,B1L9M9bojyvcw3bet6r63ecRfb7rejraoGXTDMWrpump,inactive,unknown
@@ -7320,6 +7307,7 @@ figure-ai,fai,FIGURE AI,6ZBPXYLJ5SBu51RB8Xd6oqqy7U6kPaXdfg36Lif99WEk,inactive,un
 filter-ai-2,filter,Filter AI,AKE5B588aZgt8WVioWRUVSp7XxdSJsz9GRDErC4ua3Fv,inactive,unknown
 final-frontier,frnt,Final Frontier,3vHSsV6mgvpa1JVuuDZVB72vYbeUNzW4mBxiBftwzHEA,inactive,unknown
 finance-wizard,wizard,Finance Wizard,AU1rxhY276GepM4bm7VaYrgVPJW7tg4z2MtR2jfPpump,inactive,unknown
+financial-freedom-2,ff,Financial Freedom,758yZPp2QEmrMgMACiUS2K2sTLsfSw9NprWoGxdxbonk,inactive,unknown
 findme,findme,FindMe,CLFR99t87xxRQtEtkWkrGj82BiJ2228h7JPgkLWiZ45o,inactive,unknown
 fink-different,fink,fink,fink4uFVrKd4HjMbqseTDSYYUkHb8kgiHNnCj28YtvK,inactive,unknown
 finkey,finkey,FINKEY,D1nj2nyuVLHtL1Fd96hXzhUgaet9c9LTvXRs7E2Rpump,inactive,unknown
@@ -7446,6 +7434,7 @@ gemo,gemo,Gemo,9UEN2kKhHxnaK14ZYFvog2hezajxAke9xCiS2hnppump,inactive,unknown
 gencity,gencit,GenCity,CftYJVf5mXhuHYjS9YQSK9z6q355RukjPZ6ZCsrw9sRA,inactive,unknown
 generate-endless-money,gem,Generate Endless Money,sxv1symoD4WXjpeXCs5USFEyt8hBhmCuuptLjA8uRNy,inactive,unknown
 generational-wealth-2,wealth,Generational Wealth,2YuSzANgyU9rkFJn5aiAPJqN1kHgtZVQb4nWs1JLjLCw,inactive,unknown
+generative-intelligence,gen,Generative Intelligence,7uerT1tMCury3t6HHhAMbBmq7t75dP9H4T9ug8AKpump,inactive,unknown
 genesis-3,genesis,GENESIS,7EjWHZwtstT21dUniWpvVPRrw64cmX3UYFE5crJ8pump,inactive,unknown
 genie-2,genie,Genie,3Jjt8QhbqNoYfSQYHWf8ZsTJwE2CyvmUrzgzJD5Jpump,inactive,unknown
 genopet-ki,ki,Genopets KI,kiGenopAScF8VF31Zbtx2Hg8qA5ArGqvnVtXb83sotc,inactive,unknown
@@ -7654,6 +7643,7 @@ hormuz-toll-fund,htf,Hormuz Toll Fund,HTFFftzrj1Ag8WEDVqHz4eD2Avz2v764dy4H5onga5
 hornt,hornt,Hornt,7nbJrQMK3FwJDMia93EpESHqqJiEdQqvuwnGMiwnWMJ5,inactive,unknown
 hot-air-finance,haf,Hot Air Finance,T4iPCH1Fo6fGdebxrTnwM79t82DhS4uJJ4xesykUThw,inactive,unknown
 hot-dad,hotdad,Hot Dad,5n1XvZdq1NDvLnPitmfTnFh9NxdJ4aKTi8mGnweYpump,inactive,unknown
+house-gold,hold,House + Gold,BR4sacH5vBdoJsdV7aC3X4JZTAAtBPFsDEQsGLy3pump,inactive,solana
 how-did-you-make-it,crypto,How Did You Make It?,9huESaYrXtsdx4gGLHxrSZ9Uta3sN2SKZUYux5ZVpump,inactive,unknown
 howdysol,howdy,HowdySol,ppVT3Vqb323UBEW3QuTvdNCpQm1spEZM8Bt1tv9WALW,inactive,unknown
 human,human,HUMAN,HuManQDs2YtrRkQu4www48fFc6mz39gG6u2vUT2U9B9X,inactive,unknown
@@ -7668,6 +7658,7 @@ hyperboreal-infinity,hypr∞,HYPERBOREAL INFINITY,FEiphCSAqjAxvtyMxj8boFTABrZBFy
 hyperdust,hypt,HyperAGI,57iaCFGwsfZYCurbrgmtrDnHggGP6B6oHSdWD4nNXo9T,inactive,unknown
 hypernode,hyper,Hypernode,92s9qna3djkMncZzkacyNQ38UKnNXZFh4Jgqe3Cmpump,inactive,unknown
 hyperseed,hpr,HyperSeed,Hi6UdwkUzvN74pQ17ESY5H2VCQ5CJGsbj9QYrdRBSEeD,inactive,unknown
+hypurliqwid,hypu,hypurliqwid,iJMcUZNW9KXVXwkTMJMXZWgGrs8EPwVUK7xxHvxpump,inactive,solana
 i-dont-know,idk,i dont know,CymqTrLSVZ97v87Z4W3dkF4ipZE1kYyeasmN2VckUL4J,inactive,unknown
 i-know-ball,ball,i know ball,EzEGH66Xheme3C4LKeV3V22axMnPYFAbhBcXwh6JybC5,inactive,unknown
 i-remember-when,nostalgic,I Remember When,2ubH6Na9xWxXBWfNfQYqSvqLPUXRdEdAgCUcHXCKpump,inactive,unknown
@@ -7779,6 +7770,7 @@ jungle-defi,jfi,Jungle DeFi,GePFQaZKHcWE5vpxHfviQtH5jgxokSs51Y5Q4zgBiMDs,inactiv
 jupbot,jupbot,JupBot,JUPaSj9wfaCFJoyLHVQGujk5RELvn5aTNjZNc4yxfeL,inactive,unknown
 jupu,jupu,Jupu,4QaUgfV66YZh2hwoFLaucFfxedYJognmmgdifjT84nY7,inactive,unknown
 just-a-boring-guy,boring guy,Just A Boring Guy,3JeFdFTF7JLTUEYsTiDXvebGuJ3EMfiFgEgdPhyxbonk,inactive,unknown
+just-a-chart-guy,chartguy,Just a Chart Guy,HFyN8wr8B9AY5VeWgWTaWxSowVjpkXnDjPJ7DJUrpump,inactive,solana
 just-a-coin,coin,Just a coin,Fshf9niKKQbAS3KjAxkyhPTTyBcW5k3kVE6DhB1fpump,inactive,unknown
 just-a-normie,normie,Just a Normie,FLqZ91T6fhT8vDz8o7ti7Y4whYeFK4CS4AR2o88ypump,inactive,unknown
 just-buy-1-of-this-coin,¥1,just buy ¥1 of this coin,3LZq8TKNtX2kT8X1H2A4AHcvhUjQ5JTxYWTTc5JBpump,inactive,unknown
@@ -8023,6 +8015,7 @@ mad-bears-club-2,mbc,Mad Bears Club,Ee1pKgTQmP5xjYQs76HmRM2c2YkqEdc9tk5mQbiGFigT
 made-in-usa,made,Made In USA,3mqNfN16CDAuq184HndFtp1CbTyYFWZtrtrHndCaNEUj,inactive,unknown
 madlads-strategy,mlstrat,Madlads Strategy,98i1pJRAy4yWbHcjX5mwgBUNsX7XskvYWrBBrXgN8QLU,inactive,unknown
 maek-amuraca-graet-agun,maga,Maek Amuraca Graet Agun,TrumptpNNBEgVjDc8bnemRTNYZKhdsst9ujNAnTSHqp,inactive,unknown
+maga-dog,atlas,MAGA DOG,D4n99BqHGvdL3ExyvdETV6Y4rWXkf2WwRxhaV1Epump,inactive,solana
 magawincat,mawc,Magawincat,4Y5VtnjBVKMsnauJf8LmwaZYUfEyVG4z9C9nsGiXij8J,inactive,unknown
 magic-eggs,maga,Magic Eggs,Ma4dse7fmzXLQYymNsDDjq6VgRXtEFTJw1CvmRrBoKN,inactive,unknown
 magic-internet-money-wormhole,mimet,Magic Internet Money (Wormhole),HRQke5DKdDo3jV7wnomyiM8AA3EzkVnxMDdo2FQ5XUe1,inactive,unknown
@@ -8355,6 +8348,7 @@ nonos,n0nos,NØNOS,CuEPELFSwRcs4nQ4Dn6a7RVz9ZRVoa1rBapcqG6ppump,inactive,unknown
 noo,noo,noo,57odEh4uxoedCfBMmTP51DcLQvNMqesDEnAt7DEdpump,inactive,unknown
 noods,noods,Noods,J9KTtypTWfSp912harLxd9jGz8iwsnqGmD5Yqgoopump,inactive,unknown
 nooft,nooft,Nooft,CHYiXPvPRrvN5eCGHkpfPExdBy4GerGewyuoK2BRyDiC,inactive,unknown
+noorung,noorung,마라도의 파수꾼,5Vt84ukEKHuxYA7wjH3PDwCzTGumPS7MDNGX4cFLpump,inactive,solana
 noot-sol,noot,Noot Sol,3h9cz2cmTCJJa3W4oqA7pJVFJ79wEgp1gR15waXxEMPy,inactive,unknown
 nora-token,nra,Nora,1C2EYVrwmoXAGbiKirFFBeDFDYUBHPhDeg9trhibTND,inactive,unknown
 norman,norm,Norman,9M26M7CxkJdaewdiH8v5kSiiXKbWBBirTE1QmXHmDvVg,inactive,unknown
@@ -8428,6 +8422,7 @@ opendao-wormhole,sos,OpenDAO (Wormhole),6Q5fvsJ6kgAFmisgDqqyaFd9FURYzHf8MCUbpAUa
 openkitx403,k403,OpenKitx403,HakUTodhpcA6T379NtPAUFajLykY1yUq4yrnSciWpump,inactive,unknown
 openloop,opl,OpenLoop,3mXoWmUd3LcWEhtY1vQwuXwRnnhn6h5SQHnXbWqpXopL,inactive,unknown
 opensouls,opensouls,opensouls,5q9bwAWb25x8m57mwp76UoMazYgs7MYRGDPprJfDawgr,inactive,unknown
+openworld-app,owa,Openworld App,6cEeWxTBe6TcE5SsFRAXPUYsid8EbaRDQ1PkoopSkdkT,inactive,solana
 oppa,oppa,OPPA,9K4uNquZjVSBBN6fBsp62gtYLropyAxAbdZC7D9XErih,inactive,unknown
 opx-live,opxl,OPX LIVE,8AYpR27W1Y8WrW7yVyxB8AaM8qCTuCwMcB3HFmsFpump,inactive,unknown
 oracle-bot,oracle,Oracle.Bot,2NZPnL4rQt54W4vyHsqjTg68C7nDVC5aWTL9pGKkBih1,inactive,unknown
@@ -8862,6 +8857,7 @@ ruglord,$rug$,Ruglord,57QhNfBaReaaCAkDszwxtXRmvp5T116FVCjpxrgqpump,inactive,unkn
 rugproof,rugproof,RUGPROOF,8paqsi3mj8eJAKZtbn8VudT3ZgP9dPTuJ2UwbZyWmoon,inactive,unknown
 rugproof-launchpad,$rugproof,RugProof Launchpad,6YGmqZ8i3b4TrDDh5mqComviPUKpwGWTyfFNoWfctech,inactive,unknown
 rugproof-launchpad-2,rugproof,RugProof Launchpad,Fh4oSZ6kn4CGgaojS9dP7gLXbG9KF5Dc9rAkgT6SBAGS,inactive,unknown
+rugproof-v2,rugproofv2,RugProof v2,2yHXtrPGH6G8H51nCeN5LbohemtAdgu4uWLjyGYKpump,inactive,solana
 rugpull,rugpull,Brian,HhVM9vHUxbAiRZ9chEecxhF6UdkzveaCG1NC1C3spump,inactive,unknown
 rugx,rugx,RUGX,2eQEE6yWkAygKgwCeRq1aJcEkjBqnqkhGYo9SQDPpump,inactive,unknown
 run,run,Run,6F9XriABHfWhit6zmMUYAQBSy6XK5VF1cHXuW5LDpRtC,inactive,unknown
@@ -8926,6 +8922,7 @@ screaming-hyrax-2,hyrax,Screaming Hyrax,2Y5U2YMrWHJg8mkCL13N27S8jtxuQw2FWsxys7bG
 seahorsepro,shorsepro,SeahorsePro,4p564NQcgjNMyvwjeqivB3XGYtxqHCxvAsyvxybMpump,inactive,unknown
 seal-sol,seal,Seal,3B3Zfs7eb46Re9GHWv6ccYRSBGy5EvQF2i2VXMD6tge6,inactive,unknown
 seals-ready-to-crack-pengu-s-ice,seals,Seals-Ready to Crack Pengu's Ice,BKQwzUrcibzZsm1Sm9TVgzxA9G7bAYszCaGJcALMpump,inactive,unknown
+sebasdev,sdev,SebasDev,5tiRQ5jPyZPNqmmpCStdLPX9i9HMgWCoUPcFynTwpump,inactive,solana
 secondbtc,sbtc,SecondBTC,5MVAy3tHAi44mY2tz4ghqs9T6XRZhDwTMjhdNtjtpump,inactive,unknown
 secret-skellies-society,$crypt,Secret Skellies Society,CRYPTi2V87Tu6aLc9gSwXM1wSLc6rjZh3TGC4GDRCecq,inactive,unknown
 secretum,ser,Secretum,HNpdP2rL6FR6jM3bDxFX2Zo32D1YG2ZCztf9zzCrKMEX,inactive,unknown
@@ -9222,6 +9219,7 @@ space-3,space,Space,79sRZYzD63wfzh9TKjZMa7LchUTZJisup96DxcMepump,inactive,unknow
 space-dog-solana,laika,Space Dog Solana,LAikaEyw7w4R4Tidue68Fs4N9ZsTTRSza8XR7bhCrxa,inactive,unknown
 space-hamster,hams,Space Hamster,A2T2jDe2bxyEHkKtS8AtrTRmJ9VZRwyY8Kr7oQ8xNyfb,inactive,unknown
 space-hamster-2,hamster,Space Hamster,2HUWeimSrRYQrAoVGnAnufRV4KRJRHPtJzaBzmrejQCz,inactive,unknown
+space-troll,spctroll,SPACE TROLL,FoePfchN3A6LeJ2jvN8uVe4No9pK7zHYhhgD3Qidpump,inactive,solana
 spacefalcon,fcon,SpaceFalcon,HovGjrBGTfna4dvg6exkMxXuexB3tUfEZKcut8AWowXj,inactive,unknown
 spark-3,spark,Spark,9U8RALvbD4WUaxmJt7Gvznofnb9XNhLp46zWMFMCpump,inactive,unknown
 spark-4,spark,SPARK,SPaRKoVUfuj8FSnmbZmwAD1xP1jPEB4Vik8sgVxnJPq,inactive,unknown
@@ -9500,6 +9498,7 @@ tmpl,tmpl,TMPL,2Upvxdxu6gLELdjg1asMRgpDt322y2wcXNxnvVWoFHSa,inactive,unknown
 toadie-meme-coin,toad,Toadie Meme Coin,CxRppbsvfhrZJdnqSo5VDkrAYQMucN8Gbj5J1F5qkrNs,inactive,unknown
 toast-fun,toast,toast.fun,feR4zPDDZzbPyAdjkj7mzDFyobX21HRtfocdTszpump,inactive,unknown
 toby,toby,toby,Gx8jR2sT6mJCgxcLV3DAXpVKLtf3dHiQfHqwhrhtpump,inactive,unknown
+toby-2,tby,TOBY,2k2Smcn2CNygC4gocaipRUMzeqnqPtGg3S6e72j13jBM,inactive,solana
 toco,toco,TOCO,9GKTpNdncZoGjUk7RqkFBESjTiNXFq2p7gbgUrBLmoon,inactive,unknown
 todd,todd,todd,CK7UwtyYTo4CmBohCF9RhF6mCNDxnLMcZsCqouP9pump,inactive,unknown
 tokai,tok,Tokai,6kBnPH2gqEVszjdm8k7MFTfktp3wxSkV97bWBPZwRzCT,inactive,unknown
@@ -9535,6 +9534,7 @@ traveling-to-all-50-states-live,50states,Traveling To All 50 States LIVE,4Fr2LL7
 treasury-coin,treasury,Treasury Coin,9zZWnw2DbJyxFZNa2Qhkh2a5zKDXmXnucdcTCyMkbunt,inactive,unknown
 trebly,treb,Trebly,4GqjMwnXb4pm64CuFDfovFMg2RCo3nPbeFUfsdAupump,inactive,unknown
 treeroot,root,TreeRoot,J7hX5qVuJuiUiuZ1AkqE7eVS3sjTJ5kgFnuJwR2Rpump,inactive,unknown
+trend-bot,trend,Trend Bot,D2WtV5Jpb1yVcDfJLAhUaS5DLN1J3Rb3LDFYrRBrpump,inactive,solana
 trendingtool-io,smm,TrendingTool.io,SMMzJzseLTFb6pxacL8r5mZMEqjTTGWjNPk4q3JQHTu,inactive,unknown
 trendix,trdx,Trendix,FdtP1nyc2fdGqHfgEMfe6jZ9uVUANE4D5He6tDbBFtAv,inactive,unknown
 trendtrader-pro-2,ttpro,TrendTrader Pro,FrSrp9P3bgiFHwr6h5PQHVh55iC8Dae4eZCKPUo9pump,inactive,unknown
@@ -9658,6 +9658,7 @@ victor,victor,Victor,Cx6agZZs3sBnLmyADSq5ecXtxR7cXLPJSsdMv2PApump,inactive,unkno
 victorious,w,Victorious,2xyoTZzNVvbWABQmaDwYb1mhuvutQkGuCPTSMqicpump,inactive,unknown
 viewercoin,viewer,ViewerCoin,6W7yafQNHvTVe4sVEU7CUB8C1jp75eE13QoXG5mtpump,inactive,unknown
 village,bundle,庄,YJWeeW5JBAQJuBrPLZxb42UeFMAAGtfC4NDvNRPbonk,inactive,unknown
+village-boy,villageboy,VILLAGE BOY,7N6LiPfbb9PPhvQ5wRVMGPyQucbY52ExKcKsVs6Cpump,inactive,solana
 vin,vin,VIN,6B2X4NmSsmkiT8ytFEVt15igRSgsKNGZ3j3WWeidupE8,inactive,unknown
 violet,violet,Violet,8fPMSwpxVMR4xLStqAXn9QZwVCCionjDMfqKSqcfomo,inactive,unknown
 viora-is-online,viora,VIORA IS ONLINE,BhbfgSh5P742DE5eMx24iZXNZeD2vNRFBZe3EP9Mpump,inactive,unknown
@@ -9681,6 +9682,7 @@ voice-artificial,var,Voice Artificial,8c8gJSmaU4yiDsZFWTiCtsMoVBuqp5WGyzSv4VVpum
 void-games,void,Void Games,DjPt6xxMoZx1DyyWUHGs4mwqWWX48Fwf6ZJgqv2F9qwc,inactive,unknown
 voidai-bridged-wtao-solana,wtao,VoidAI Bridged wTAO (Solana),9wAKgC8zXwSGaNgtkoNeFFkAfuBkW4BfUUuPkrx6nrQQ,inactive,unknown
 voidscreener,void,VoidScreener,9hSaLB4a674pns3uJCYRu4u5Bbvi4UwBcrS9AKnFpump,inactive,unknown
+voltaic-finance-systems-token,vfs,Voltaic Finance Systems Token,9VfYm416nEB6iuP8h4Cb9xks7tcdvbwknuMCGEBXpump,inactive,solana
 volumex,volx,VolumeX,9HGjB1sTXbG3uDtSLXyN4QpvaJApRy73gDBfk1gNLcp9,inactive,unknown
 voovo-app,voovo,Voovo App,H6dZStmJBb5c6YAsnV5JxTbgwJiLjT5zKc4GeBwcpump,inactive,unknown
 voovoo,voo,VooVoo,55t1PfJngPgMS4c4HeSHPy54VWfkMEk7XBQhSkdz6Cm6,inactive,unknown
@@ -9708,6 +9710,7 @@ war-of-meme-2,wome,War of Meme,5brt33oGfWMoYYfW4TtjYX98jXhSJAoP312zxSs5xU79,inac
 warlords-of-solana,wlos,Warlords of Solana,Fqag5o95nYJ4wof9VgSJmN1RiR684b7qWFZPoDf5zyA6,inactive,unknown
 warner-bros-discovery-xstock,wbdx,Warner Bros. Discovery xStock,XsZUSqxAXKJkEimvD4CoVvEb4WUC92TFgj5zRtBxFeL,inactive,unknown
 wat-if,if,wat if,B2oEUCmCGktPXPkQEzFTPYjnWpUPCotqzaT2eoPopump,inactive,unknown
+water-5,water,Water,WATERR4RJzjvDGZjuMhiy155f6uA9qbbjNFfRPvAKfP,inactive,solana
 waterbear,waterbear,waterbear,9PSsX8SZAQLm3QaMqQkfWDKFPF1zKYtV2H8xq7tApump,inactive,unknown
 wawacat,wawa,wawacat,AmKdcXReYTwmxtekQ5SiPTbnLtnwkzJpFbZ5XucBJPzK,inactive,unknown
 waygu-cash,waygu,WAYGU CASH,Amt5VWsJyZcfeort8WP76SUGxHUdkGQ9ybotZLhtTQSP,inactive,unknown
