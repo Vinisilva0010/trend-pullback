@@ -47,6 +47,9 @@ const MIN_GAP: Duration = Duration::from_millis(150);
 const TRIES: u32 = 4;
 /// Longest wait between tries, whatever `Retry-After` says.
 const MAX_WAIT_SECS: u64 = 60;
+/// Waits before each new try after the request could not be sent at all
+/// (network down, DNS failure, connection reset): about a minute in all.
+const NETWORK_WAITS_SECS: [u64; 3] = [5, 15, 45];
 /// Candles per onchain call (the API maximum).
 const OHLCV_LIMIT: usize = 1000;
 /// Each onchain call covers at most six months, so ten years is 20 calls.
@@ -81,6 +84,13 @@ impl CoinGeckoError {
     #[must_use]
     pub fn is_not_found(&self) -> bool {
         matches!(self, Self::Status(404))
+    }
+
+    /// True when the request could not be sent at all, even after the
+    /// network tries (the connection is down).
+    #[must_use]
+    pub fn is_network(&self) -> bool {
+        matches!(self, Self::Fetch(_))
     }
 }
 
@@ -168,6 +178,8 @@ pub struct Client {
     key: ApiKey,
     base: String,
     last_call: Mutex<Option<Instant>>,
+    /// Length of one "second" in the network waits (shorter in tests).
+    network_unit: Duration,
 }
 
 impl std::fmt::Debug for Client {
@@ -392,6 +404,7 @@ impl Client {
             key,
             base: base.trim_end_matches('/').to_owned(),
             last_call: Mutex::new(None),
+            network_unit: Duration::from_secs(1),
         })
     }
 
@@ -413,14 +426,29 @@ impl Client {
         let mut wait = 2;
         for attempt in 1..=TRIES {
             self.wait_turn().await;
-            let response = self
+            let sent = self
                 .http
                 .get(&url)
                 .header(KEY_HEADER, &self.key.0)
                 .header("accept", "application/json")
                 .send()
-                .await
-                .map_err(|e| CoinGeckoError::Fetch(e.without_url().to_string()))?;
+                .await;
+            let response = match sent {
+                Ok(r) => r,
+                Err(e) => {
+                    let pause = usize::try_from(attempt - 1)
+                        .ok()
+                        .and_then(|i| NETWORK_WAITS_SECS.get(i));
+                    match pause {
+                        Some(&secs) if attempt < TRIES => {
+                            let units = u32::try_from(secs).unwrap_or(u32::MAX);
+                            tokio::time::sleep(self.network_unit.saturating_mul(units)).await;
+                            continue;
+                        }
+                        _ => return Err(CoinGeckoError::Fetch(e.without_url().to_string())),
+                    }
+                }
+            };
             let status = response.status();
             if status.is_success() {
                 return response
@@ -942,6 +970,45 @@ mod tests {
         assert_eq!(again.added, 1);
         assert_eq!(again.total, 400);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn dropped_connections_are_tried_again() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            // The first two connections are closed without an answer.
+            for _ in 0..2 {
+                let (socket, _) = listener.accept().await.unwrap();
+                drop(socket);
+            }
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0u8; 4096];
+            let _ = socket.read(&mut buf).await.unwrap();
+            let body = r#"{"gecko_says":"(V3) To the Moon!"}"#;
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(reply.as_bytes()).await.unwrap();
+        });
+        let mut client = Client::with_base(ApiKey("CG-testkey123".to_owned()), &base).unwrap();
+        client.network_unit = Duration::from_millis(1);
+        client.ping().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn network_down_gives_up_after_the_tries() {
+        // Nothing listens on this port once the listener is dropped.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        drop(listener);
+        let mut client = Client::with_base(ApiKey("CG-testkey123".to_owned()), &base).unwrap();
+        client.network_unit = Duration::from_millis(1);
+        let err = client.ping().await.unwrap_err();
+        assert!(err.is_network());
+        assert!(!err.is_not_found());
     }
 
     #[tokio::test]

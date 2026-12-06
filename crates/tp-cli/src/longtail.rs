@@ -37,6 +37,9 @@ use super::CliResult;
 /// Pages of 250 coins read from each excluded category (10,000 coins; the
 /// reading stops at the first page that is not full).
 const EXCLUDED_CATEGORY_PAGES: usize = 40;
+/// Answers in a row that could not be sent at all (after the client's own
+/// tries, about a minute each) before a run stops: the connection is down.
+const NETWORK_STOP: usize = 12;
 /// Tokens downloaded at the same time. The client still spaces the calls
 /// to stay under the plan's limit; this only hides the wait for answers.
 const CONCURRENCY: usize = 6;
@@ -295,7 +298,7 @@ async fn fill_platforms(
     let client = Arc::new(client);
     let total = todo.len();
     let mut tasks = tokio::task::JoinSet::new();
-    let (mut next, mut done, mut unknown) = (0, 0, 0);
+    let (mut next, mut done, mut failed, mut not_found, mut in_a_row) = (0, 0, 0, 0, 0);
     while done < total {
         while next < total && tasks.len() < CONCURRENCY {
             let (index, id) = todo[next].clone();
@@ -308,20 +311,40 @@ async fn fill_platforms(
         };
         let (index, result) = joined?;
         done += 1;
+        in_a_row = match &result {
+            Err(e) if e.is_network() => in_a_row + 1,
+            _ => 0,
+        };
         list[index].platform = match result {
             Ok(Some(p)) => p,
             Ok(None) => NATIVE_PLATFORM.to_owned(),
+            Err(e) if e.is_not_found() => {
+                not_found += 1;
+                UNKNOWN_PLATFORM.to_owned()
+            }
             Err(e) => {
-                unknown += 1;
-                if unknown <= 5 {
+                failed += 1;
+                if failed <= 5 {
                     println!(" sem resposta para {}: {e}", list[index].id);
                 }
                 UNKNOWN_PLATFORM.to_owned()
             }
         };
+        if in_a_row >= NETWORK_STOP {
+            tasks.abort_all();
+            println!(
+                "PAROU: {NETWORK_STOP} consultas seguidas sem conseguir falar com a CoinGecko (internet caiu ou o computador dormiu). O que já foi consultado fica guardado; rode de novo quando a conexão voltar."
+            );
+            break;
+        }
         if done % 500 == 0 || done == total {
             println!(" [{done}/{total}] consultadas");
         }
+    }
+    if not_found > 0 {
+        println!(
+            " a CoinGecko não tem a página de {not_found} moedas (resposta 404); elas ficam fora do estudo"
+        );
     }
     Ok(list
         .iter()
@@ -393,8 +416,7 @@ async fn download(
     let chosen = Arc::new(chosen);
     let mut outcomes: Vec<Option<Outcome>> = (0..total).map(|_| None).collect();
     let mut tasks = tokio::task::JoinSet::new();
-    let mut next = 0;
-    let mut done = 0;
+    let (mut next, mut done, mut in_a_row) = (0, 0, 0);
     while done < total {
         while next < total && tasks.len() < CONCURRENCY {
             let (client, dir, chosen) = (client.clone(), dir.clone(), chosen.clone());
@@ -412,6 +434,10 @@ async fn download(
         };
         let (index, result) = joined?;
         done += 1;
+        in_a_row = match &result {
+            Err(e) if e.is_network() => in_a_row + 1,
+            _ => 0,
+        };
         let c = &chosen[index];
         let outcome = match result {
             Ok(u) => {
@@ -439,6 +465,13 @@ async fn download(
             }
         };
         outcomes[index] = Some(outcome);
+        if in_a_row >= NETWORK_STOP {
+            tasks.abort_all();
+            println!(
+                "PAROU: {NETWORK_STOP} downloads seguidos sem conseguir falar com a CoinGecko (internet caiu ou o computador dormiu). O que já foi baixado fica guardado; rode de novo quando a conexão voltar."
+            );
+            break;
+        }
     }
     let mut report =
         String::from("address,id,symbol,status,result,days,first_day,last_day,added,error\n");
