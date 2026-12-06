@@ -5,9 +5,13 @@
 //!    alive (`active`) or no longer tracked (`inactive`), minus the
 //!    exclusion list (dollar, gold and stock tokens, staked or wrapped SOL,
 //!    bridged majors). Written to `config/longtail_candidates.csv`.
-//!    Each candidate carries the chain CoinGecko says it was issued on; only
-//!    tokens issued on Solana (`platform` = `solana`) are studied, so a
-//!    bridged copy of a coin from another chain stays out.
+//!    Each candidate carries the chain it was issued on, so a bridged copy of
+//!    a coin from another chain stays out. For an alive coin it is CoinGecko's
+//!    `asset_platform_id` (`solana`). CoinGecko gave no chain for almost every
+//!    coin it stopped tracking (run of 2026-12-06), so a dead coin counts as issued on Solana when
+//!    Solana is the only chain it ever had an address on (`solana-listed`);
+//!    `tp longtail candidates` measures how often that rule agrees with
+//!    `asset_platform_id` on the alive coins.
 //! 2. Monthly universe: at the start of each month, the Solana tokens are
 //!    ranked by their total dollar volume (every market CoinGecko tracks) in
 //!    the 30 days before; the largest ones that traded on most of those days
@@ -135,13 +139,58 @@ pub struct Candidate {
 pub const UNKNOWN_PLATFORM: &str = "unknown";
 /// Platform value of a coin that is the native coin of its chain.
 pub const NATIVE_PLATFORM: &str = "native";
+/// Platform value of a dead coin whose only listed address is on Solana.
+pub const SOLANA_LISTED: &str = "solana-listed";
+/// Platform value of a dead coin listed with addresses on several chains.
+pub const MULTICHAIN_LISTED: &str = "multichain-listed";
 
 impl Candidate {
-    /// True for a token issued on Solana.
+    /// True for a token issued on Solana (by CoinGecko's coin page, or, for
+    /// a dead coin, by having an address on Solana only).
     #[must_use]
     pub fn issued_on_solana(&self) -> bool {
-        self.platform == "solana"
+        self.platform == "solana" || self.platform == SOLANA_LISTED
     }
+}
+
+/// How the "address on Solana only" rule (used for dead coins) agrees with
+/// CoinGecko's issuing chain on the alive coins whose chain is known.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RuleCheck {
+    /// Alive coins with a known chain.
+    pub known: usize,
+    /// The rule gives the same answer as CoinGecko.
+    pub agree: usize,
+    /// The rule says Solana, CoinGecko says another chain.
+    pub false_solana: usize,
+    /// CoinGecko says Solana, the rule says another chain.
+    pub missed_solana: usize,
+}
+
+/// Compares the rule with CoinGecko's chain on the alive coins.
+#[must_use]
+pub fn check_rule(active: &[ListedCoin], list: &[Candidate]) -> RuleCheck {
+    let only: BTreeMap<&str, bool> = active
+        .iter()
+        .map(|c| (c.id.as_str(), c.only_solana))
+        .collect();
+    let mut out = RuleCheck::default();
+    for c in list.iter().filter(|c| c.status == CoinStatus::Active) {
+        let Some(&rule) = only.get(c.id.as_str()) else {
+            continue;
+        };
+        if c.platform == UNKNOWN_PLATFORM {
+            continue;
+        }
+        let truth = c.platform == "solana";
+        out.known += 1;
+        match (rule, truth) {
+            (true, false) => out.false_solana += 1,
+            (false, true) => out.missed_solana += 1,
+            _ => out.agree += 1,
+        }
+    }
+    out
 }
 
 /// Candidates and what was left out.
@@ -183,7 +232,12 @@ pub fn candidates(
             name: coin.name.clone(),
             address: coin.address.clone(),
             status,
-            platform: UNKNOWN_PLATFORM.to_owned(),
+            platform: match status {
+                CoinStatus::Active => UNKNOWN_PLATFORM,
+                CoinStatus::Inactive if coin.only_solana => SOLANA_LISTED,
+                CoinStatus::Inactive => MULTICHAIN_LISTED,
+            }
+            .to_owned(),
         });
     }
     out
@@ -538,6 +592,7 @@ mod tests {
             symbol: id.to_owned(),
             name: id.to_owned(),
             address: address.to_owned(),
+            only_solana: true,
         }
     }
 
@@ -607,10 +662,47 @@ mod tests {
     }
 
     #[test]
-    fn candidates_start_with_an_unknown_platform() {
-        let sel = candidates(&[listed("bonk", A)], &[], &IdExclusions::default());
+    fn alive_coins_start_unknown_and_dead_coins_use_the_listed_chains() {
+        let mut multi = listed("dead-multi", D);
+        multi.only_solana = false;
+        let sel = candidates(
+            &[listed("bonk", A)],
+            &[listed("dead", C), multi],
+            &IdExclusions::default(),
+        );
         assert_eq!(sel.candidates[0].platform, UNKNOWN_PLATFORM);
         assert!(!sel.candidates[0].issued_on_solana());
+        assert_eq!(sel.candidates[1].platform, SOLANA_LISTED);
+        assert!(sel.candidates[1].issued_on_solana());
+        assert_eq!(sel.candidates[2].platform, MULTICHAIN_LISTED);
+        assert!(!sel.candidates[2].issued_on_solana());
+    }
+
+    #[test]
+    fn rule_check_counts_agreements_and_both_mistakes() {
+        let mut bridged = listed("bridged", B);
+        bridged.only_solana = false;
+        let lonely_copy = listed("lonely-copy", C);
+        let active = [
+            listed("bonk", A),
+            bridged,
+            lonely_copy,
+            listed("unasked", D),
+        ];
+        let mut sel = candidates(&active, &[], &IdExclusions::default());
+        sel.candidates[0].platform = "solana".to_owned();
+        sel.candidates[1].platform = "solana".to_owned();
+        sel.candidates[2].platform = "ethereum".to_owned();
+        let check = check_rule(&active, &sel.candidates);
+        assert_eq!(
+            check,
+            RuleCheck {
+                known: 3,
+                agree: 1,
+                false_solana: 1,
+                missed_solana: 1,
+            }
+        );
     }
 
     #[test]

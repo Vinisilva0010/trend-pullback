@@ -28,7 +28,8 @@ use tp_data::coingecko::{
 use tp_data::live::parse_env;
 use tp_data::longtail::{
     Candidate, CoinStatus, IdExclusions, MonthlyRules, NATIVE_PLATFORM, UNKNOWN_PLATFORM,
-    build_monthly, candidates, candidates_csv, month_range, monthly_csv, parse_candidates,
+    build_monthly, candidates, candidates_csv, check_rule, month_range, monthly_csv,
+    parse_candidates,
 };
 use tp_data::month::YearMonth;
 
@@ -231,6 +232,20 @@ async fn build_candidates(exclusions_path: &Path, out: &Path) -> CliResult {
     let inactive = client.solana_coins(Status::Inactive).await?;
     let mut selection = candidates(&active, &inactive, &exclusions);
     let unknown = fill_platforms(client, out, &mut selection.candidates).await?;
+    let check = check_rule(&active, &selection.candidates);
+    let share = |n: usize| {
+        100.0 * f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+            / f64::from(u32::try_from(check.known.max(1)).unwrap_or(u32::MAX))
+    };
+    println!(
+        "Conferência da regra usada nas moedas mortas (\"só tem endereço na Solana\"), aplicada às {} moedas vivas cuja rede a CoinGecko informa: acerta {:.1}%. Diz Solana quando é de outra rede em {:.1}% ({}); deixa de fora uma moeda da Solana em {:.1}% ({}).",
+        check.known,
+        share(check.agree),
+        share(check.false_solana),
+        check.false_solana,
+        share(check.missed_solana),
+        check.missed_solana
+    );
     write_file(out, &candidates_csv(&selection.candidates, &today))?;
     let on_solana = selection
         .candidates
@@ -255,7 +270,7 @@ async fn build_candidates(exclusions_path: &Path, out: &Path) -> CliResult {
         selection.same_address
     );
     println!(
-        "Emitidas na Solana (as que entram no estudo): {on_solana}. Cópias de moedas de outras redes ou moedas nativas de outra rede: {}. Sem resposta da CoinGecko sobre a rede: {unknown}.",
+        "Emitidas na Solana (as que entram no estudo): {on_solana}, contando as mortas pela regra. De outra rede (cópias ou moedas nativas de outra rede, vivas ou mortas): {}. Vivas sem resposta da CoinGecko sobre a rede: {unknown}.",
         selection.candidates.len() - on_solana - unknown
     );
     println!("gravado: {}", out.display());
@@ -285,14 +300,21 @@ async fn fill_platforms(
         .collect();
     let mut todo = Vec::new();
     for (index, c) in list.iter_mut().enumerate() {
+        if c.platform != UNKNOWN_PLATFORM {
+            // A dead coin: its chain comes from its listed addresses.
+            continue;
+        }
         match known.get(&c.id) {
             Some(p) => c.platform.clone_from(p),
             None => todo.push((index, c.id.clone())),
         }
     }
     println!(
-        "Rede de emissão: {} já conhecidas, {} para consultar na CoinGecko ({CONCURRENCY} de cada vez).",
-        list.len() - todo.len(),
+        "Rede de emissão das moedas vivas: {} já conhecidas, {} para consultar na CoinGecko ({CONCURRENCY} de cada vez). As mortas não são consultadas (na rodada de 06/12 a CoinGecko não informou a rede de quase nenhuma): contam como emitidas na Solana quando a Solana é a única rede em que tiveram endereço.",
+        list.iter()
+            .filter(|c| c.status == CoinStatus::Active)
+            .count()
+            - todo.len(),
         todo.len()
     );
     let client = Arc::new(client);

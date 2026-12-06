@@ -142,6 +142,8 @@ pub struct ListedCoin {
     pub symbol: String,
     pub name: String,
     pub address: String,
+    /// True when Solana is the only chain with an address for the coin.
+    pub only_solana: bool,
 }
 
 /// A coin of `/coins/markets`.
@@ -244,11 +246,22 @@ pub fn parse_coin_list(text: &str) -> Result<Vec<ListedCoin>, CoinGeckoError> {
         .filter_map(|c| {
             let id = c.get("id")?.as_str()?;
             let address = c.pointer("/platforms/solana")?.as_str()?.trim();
+            let only_solana = c
+                .get("platforms")
+                .and_then(Value::as_object)
+                .is_some_and(|all| {
+                    all.iter().all(|(chain, a)| {
+                        chain == "solana"
+                            || chain.is_empty()
+                            || a.as_str().is_none_or(|x| x.trim().is_empty())
+                    })
+                });
             (is_valid_id(id) && is_valid_address(address)).then(|| ListedCoin {
                 id: id.to_owned(),
                 symbol: clean_text(c.get("symbol").and_then(Value::as_str).unwrap_or("")),
                 name: clean_text(c.get("name").and_then(Value::as_str).unwrap_or("")),
                 address: address.to_owned(),
+                only_solana,
             })
         })
         .collect();
@@ -795,7 +808,7 @@ mod tests {
     fn coin_list_keeps_valid_solana_addresses() {
         let text = format!(
             r#"[
-            {{"id":"bonk","symbol":"bonk","name":"Bonk","platforms":{{"solana":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"}}}},
+            {{"id":"bonk","symbol":"bonk","name":"Bonk","platforms":{{"ethereum":"","solana":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"}}}},
             {{"id":"usd-coin","symbol":"usdc","name":"USDC","platforms":{{"ethereum":"0xa0b8","solana":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"}}}},
             {{"id":"ethereum-only","symbol":"eo","name":"Eth only","platforms":{{"ethereum":"0x1"}}}},
             {{"id":"empty","symbol":"e","name":"Empty","platforms":{{"solana":""}}}},
@@ -806,6 +819,8 @@ mod tests {
         let coins = parse_coin_list(&text).unwrap();
         let ids: Vec<&str> = coins.iter().map(|c| c.id.as_str()).collect();
         assert_eq!(ids, ["bonk", "usd-coin", "wrapped-solana"]);
+        assert!(coins[0].only_solana);
+        assert!(!coins[1].only_solana);
         assert_eq!(coins[2].address, WSOL);
         assert!(parse_coin_list("{}").is_err());
     }

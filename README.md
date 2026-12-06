@@ -189,11 +189,16 @@ CoinGecko API.
   `config/longtail_exclusions.txt`. That file takes coin ids and whole
   categories (`category:stablecoins`); every page of an excluded category is
   read, and a category that does not exist on CoinGecko is reported, not
-  ignored. Each candidate also gets the chain CoinGecko says it was issued on
-  (`/coins/{id}`, `asset_platform_id`); only coins issued on Solana are
-  studied, so bridged copies of coins from other chains (AAVE, ENA and so on)
-  stay out. A rerun asks only for the chains it does not know yet. Dead coins
-  stay in, so the tests do not see only survivors.
+    ignored. Each candidate also gets the chain it was issued on; only coins
+  issued on Solana are studied, so bridged copies of coins from other chains
+  (AAVE, ENA and so on) stay out. For an alive coin the chain is CoinGecko's
+  `asset_platform_id` (`/coins/{id}`); a rerun asks only for the chains it
+  does not know yet. In the first full run (2026-12-06) CoinGecko gave no
+  chain for almost every coin it stopped tracking, so dead coins are not
+  looked up: a dead coin counts as issued on Solana when Solana
+  is the only chain it ever had an address on (`solana-listed`); the command
+  prints how often that rule agrees with `asset_platform_id` on the alive
+  coins. Dead coins stay in, so the tests do not see only survivors.
 - **Coin history (the studies):** `/coins/{id}/ohlc/range` (daily candles,
   175 days per call, from the coin's listing; the timestamp of a candle is
   its close, so a candle closing at 00:00 UTC is the day before) and
