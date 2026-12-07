@@ -181,7 +181,8 @@ CoinGecko API.
     tp longtail ping         # checks COINGECKO_API_KEY
     tp longtail candidates   # config/longtail_candidates.csv
     tp longtail coins        # daily coin history, for the studies
-    tp longtail monthly      # data/coingecko/longtail_monthly_universe.csv
+        tp longtail monthly      # data/coingecko/longtail_monthly_universe.csv
+    tp longtail study        # Stormer setups (buys) on that universe
     tp longtail fetch        # candles of each token's largest pool today (live)
 
 - **Candidates:** every coin CoinGecko lists with a Solana token address,
@@ -220,6 +221,18 @@ CoinGecko API.
   `--min-volume`). A coin whose price barely moves (median daily move under
   0.2% over 90 days) is dropped as pegged. The last month is the live
   universe.
+- **Study:** `tp longtail study` runs the Stormer setups on the daily and
+  weekly charts of the monthly universe; a coin's signal counts only in the
+  months it was in it, and months with fewer than 20 coins are left out.
+  Only buys (a long-tail token cannot be sold short on Solana). The
+  round-trip cost of each trade comes from the coin's average daily volume
+  in the 30 days before the entry: 0.4% at $5 million or more, 0.6% from $1
+  to $5 million, 1.2% from $250,000 to $1 million and 2% below; the base
+  (entering on any candle with the same stop and target) pays the same cost.
+  A setup passes only with proof in both periods above the base, the same
+  without the three coins that gave it the most R, positive results at
+  twice the cost, and no coin with more than half of its trades. Results of
+  the coins that are dead today are shown apart.
 - **Downloads:** six coins at the same time while the calls stay under 400
   a minute (the plan allows 500). A coin CoinGecko has no data for (HTTP
   404) is reported as `not_found`, not as a failure. `--status

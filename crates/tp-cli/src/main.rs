@@ -70,6 +70,7 @@ mod dashboard;
 mod day_study;
 mod ipo;
 mod longtail;
+mod longtail_study;
 mod markets;
 mod mood;
 mod refine_study;

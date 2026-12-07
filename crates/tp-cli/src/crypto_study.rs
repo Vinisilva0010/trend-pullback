@@ -53,6 +53,11 @@ pub(crate) struct Universe {
 }
 
 impl Universe {
+    /// A universe from its months and their members.
+    pub(crate) fn new(months: BTreeMap<YearMonth, BTreeSet<String>>) -> Self {
+        Self { months }
+    }
+
     /// Every coin that was ever in the universe.
     pub(crate) fn symbols(&self) -> impl Iterator<Item = &String> {
         self.months.values().flatten()

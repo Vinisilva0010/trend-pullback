@@ -10,6 +10,7 @@
 //!   pool today, under `data/coingecko/ohlcv_day/` (live price and pool).
 //! - `tp longtail monthly`: the monthly universe (most volume in the 30 days
 //!   before each month) in `data/coingecko/longtail_monthly_universe.csv`.
+//! - `tp longtail study`: the Stormer setups (buys) on that universe.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -86,6 +87,13 @@ pub(crate) enum Action {
         /// Stop after this many tokens (all when absent).
         #[arg(long)]
         limit: Option<usize>,
+    },
+    /// Test the Stormer setups (buys) on the monthly universe, with the same
+    /// pass rule as every study.
+    Study {
+        /// The candidates file (to tell the dead coins).
+        #[arg(long, default_value = "config/longtail_candidates.csv")]
+        list: PathBuf,
     },
     /// Build the monthly universe from the stored candles.
     Monthly {
@@ -184,6 +192,7 @@ pub(crate) async fn cmd_longtail(data_dir: &Path, action: Action) -> CliResult {
             )
             .await
         }
+        Action::Study { list } => super::longtail_study::cmd_longtail_study(data_dir, &list),
         Action::Monthly {
             list,
             size,
