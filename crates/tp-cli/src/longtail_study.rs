@@ -20,12 +20,20 @@
 //! entry across them would count a jump that no one could trade, so each
 //! coin is cut into runs of consecutive, sane days, and setups are scanned
 //! inside each run only.
+//!
+//! A coin trades around the clock, so a take-profit order sells at its
+//! target; when CoinGecko's daily open is already past the target (a jump
+//! between how two days were recorded), the trade still counts at the
+//! target, not at that open. A stop crossed by such a jump still counts at
+//! the worse price. The base follows the same rule.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use tp_core::intraday::Bar;
-use tp_core::stormer::{Exit, Params, Pattern, Side, Trade, baseline, median_risk, scan, weekly};
+use tp_core::stormer::{
+    Exit, Params, Pattern, Side, Trade, ema, follow, median_risk, scan, weekly,
+};
 use tp_data::coin_history::{coin_dir, read_coin};
 use tp_data::longtail::{CoinStatus, parse_candidates, parse_monthly};
 use tp_data::month::YearMonth;
@@ -49,9 +57,6 @@ const MAX_DAY_JUMP: f64 = 10.0;
 const MAX_WICK: f64 = 5.0;
 /// Runs shorter than this many days are not scanned.
 const MIN_RUN_DAYS: usize = 30;
-/// A trade above this many R cannot come from the 2R target of a daily
-/// market that trades every day; the study prints how many remain.
-const SANE_MAX_R: f64 = 3.0;
 
 const ONE_DAY_MS: i64 = 24 * 3600 * 1000;
 
@@ -204,14 +209,61 @@ fn closed<'a>(c: &'a Chart, keep: Keep<'a>) -> impl Iterator<Item = &'a Trade> {
 }
 
 /// Result of a trade after its cost (times `cost_mult`), in R.
+/// The exit price counted for a trade: a target exit is never above the
+/// target (see the module notes).
+fn counted_exit(t: &Trade) -> f64 {
+    if t.how == Exit::Target {
+        t.exit.min(t.target)
+    } else {
+        t.exit
+    }
+}
+
 fn net_r(c: &Chart, t: &Trade, cost_mult: f64) -> f64 {
     let risk = (t.entry - t.stop).abs();
-    let cost = c.costs.at(c.bars[t.entry_index].open_time_ms) * cost_mult;
-    if risk > 0.0 {
-        t.r - cost * t.entry.abs() / risk
-    } else {
-        t.r
+    if risk <= 0.0 {
+        return 0.0;
     }
+    let cost = c.costs.at(c.bars[t.entry_index].open_time_ms) * cost_mult;
+    (counted_exit(t) - t.entry) / risk - cost * t.entry.abs() / risk
+}
+
+/// The base of `tp_core::stormer::baseline` for buys, with the target exit
+/// counted at the target like the trades: enter at the open of every candle
+/// (after a candle with the trend when `trend_only`), stop `risk` away as a
+/// share of the entry. Returns (entry index, result in R before costs).
+fn base_entries(bars: &[Bar], risk: f64, trend_only: bool, p: Params) -> Vec<(usize, f64)> {
+    if !(risk > 0.0 && risk < 1.0) {
+        return Vec::new();
+    }
+    let fast = ema(bars, p.fast);
+    let slow = ema(bars, p.slow);
+    let mut out = Vec::new();
+    for i in 0..bars.len().saturating_sub(1) {
+        let with_trend = match (fast[i], slow[i]) {
+            (Some(f), Some(s)) => f > s && bars[i].close > f,
+            _ => false,
+        };
+        if trend_only && !with_trend {
+            continue;
+        }
+        let k = i + 1;
+        let entry = bars[k].open;
+        let distance = risk * entry.abs();
+        let stop = entry - distance;
+        let target = entry + p.reward * distance;
+        let (_, exit, how) = follow(bars, k, stop, target, p.max_hold);
+        if how == Exit::Open {
+            continue;
+        }
+        let exit = if how == Exit::Target {
+            exit.min(target)
+        } else {
+            exit
+        };
+        out.push((k, (exit - entry) / distance));
+    }
+    out
 }
 
 fn rows(charts: &[&Chart], keep: Keep, cost_mult: f64) -> Vec<Row> {
@@ -255,7 +307,7 @@ fn base(
         if risk <= 0.0 {
             continue;
         }
-        let entries: Vec<(i64, f64)> = baseline(&c.bars, Side::Long, risk, trend_only, params)
+        let entries: Vec<(i64, f64)> = base_entries(&c.bars, risk, trend_only, params)
             .into_iter()
             .filter(|(k, _)| *k > 0 && universe.has(&c.id, c.bars[k - 1].open_time_ms))
             .map(|(k, r)| {
@@ -371,10 +423,14 @@ fn variant(
     let all_base = base(charts, universe, keep, trend_only, max_hold, split_ms);
     let (text, positive_and_above) = line(label, &all, split_ms, all_base);
     println!(" {text}");
-    let outliers = all.iter().filter(|r| r.1 > SANE_MAX_R).count();
-    if outliers > 0 {
+    let jumped = charts
+        .iter()
+        .flat_map(|c| closed(c, keep))
+        .filter(|t| t.how == Exit::Target && t.exit > t.target)
+        .count();
+    if jumped > 0 {
         println!(
-            "      ATENÇÃO: {outliers} trades acima de {SANE_MAX_R:.0}R, o que um alvo de 2R não explica (dado suspeito que a limpeza não pegou)."
+            "      {jumped} saídas no alvo em que o dia seguinte já abriu acima do alvo foram contadas no alvo."
         );
     }
     let dead_rows = rows(
@@ -672,6 +728,24 @@ mod tests {
     }
 
     #[test]
+    fn base_counts_a_jump_past_the_target_at_the_target() {
+        // Day 0 is the signal day, day 1 the entry at 100 with a 5% stop
+        // (95) and a 2R target (110); day 2 opens at 200.
+        let bars = vec![
+            priced(0, 100.0, 101.0, 99.0, 100.0),
+            priced(1, 100.0, 104.0, 99.0, 103.0),
+            priced(2, 200.0, 210.0, 190.0, 205.0),
+        ];
+        let p = Params {
+            cost: 0.0,
+            ..Params::with_max_hold(5)
+        };
+        let entries = base_entries(&bars, 0.05, false, p);
+        assert_eq!(entries[0].0, 1);
+        assert!((entries[0].1 - 2.0).abs() < 1e-12);
+    }
+
+    #[test]
     fn bad_prints_are_found() {
         let fine = priced(0, 1.0, 1.4, 0.8, 1.2);
         assert!(!bad_print(&fine, Some(1.0)));
@@ -772,5 +846,20 @@ mod tests {
         // 0.4% of 100 is 0.4, a risk of 5: 0.08R; twice the cost: 0.16R.
         assert!((net_r(&chart, &t, 1.0) - 1.92).abs() < 1e-12);
         assert!((net_r(&chart, &t, 2.0) - 1.84).abs() < 1e-12);
+        // A day that opened far above the target still counts at the target.
+        let jumped = Trade {
+            exit: 160.0,
+            r: 12.0,
+            ..t.clone()
+        };
+        assert!((net_r(&chart, &jumped, 1.0) - 1.92).abs() < 1e-12);
+        // A stop crossed by a jump down counts at the worse price.
+        let gapped = Trade {
+            exit: 80.0,
+            r: -4.0,
+            how: Exit::Stop,
+            ..t
+        };
+        assert!((net_r(&chart, &gapped, 1.0) - (-4.08)).abs() < 1e-12);
     }
 }

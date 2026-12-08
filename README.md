@@ -241,8 +241,14 @@ CoinGecko API.
   both its open and close, is dropped, and each coin is cut at every hole
   and every dropped day into runs of consecutive days; setups and base
   entries are scanned inside a run only, and runs under 30 days are left
-  out. The stored files are not changed. The study prints what was taken
-  out and warns about any trade above 3R, which a 2R target cannot give.
+    out. The stored files are not changed. The study prints what was taken
+  out.
+- **Target exits:** a coin trades around the clock, so a take-profit order
+  sells at its target. When CoinGecko's daily open is already past the
+  target (a jump between how two days were recorded), the trade and the
+  base still count it at the target; a stop crossed by such a jump still
+  counts at the worse price. The study prints how many target exits this
+  changed.
 - **Downloads:** six coins at the same time while the calls stay under 400
   a minute (the plan allows 500). A coin CoinGecko has no data for (HTTP
   404) is reported as `not_found`, not as a failure. `--status
