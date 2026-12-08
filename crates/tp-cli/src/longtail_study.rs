@@ -13,6 +13,13 @@
 //!   lucky pumps cannot carry it);
 //! - stays positive in both periods with twice the costs;
 //! - has no coin with more than half of its trades.
+//!
+//! CoinGecko's history of small coins has holes (days with no candle, up to
+//! years) and bad prints (a close a million times off for one day, a high
+//! thousands of times above the day's open and close). A trade or a base
+//! entry across them would count a jump that no one could trade, so each
+//! coin is cut into runs of consecutive, sane days, and setups are scanned
+//! inside each run only.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -34,6 +41,76 @@ const MIN_COINS_PER_MONTH: usize = 20;
 const COST_WINDOW_DAYS: usize = 30;
 /// Coins taken out in the "without the biggest winners" check.
 const TOP_WINNERS: usize = 3;
+/// A close more than this many times above or below the day before is a
+/// bad print.
+const MAX_DAY_JUMP: f64 = 10.0;
+/// A high (low) more than this many times above (below) both the open and
+/// the close of its day is a bad print.
+const MAX_WICK: f64 = 5.0;
+/// Runs shorter than this many days are not scanned.
+const MIN_RUN_DAYS: usize = 30;
+/// A trade above this many R cannot come from the 2R target of a daily
+/// market that trades every day; the study prints how many remain.
+const SANE_MAX_R: f64 = 3.0;
+
+const ONE_DAY_MS: i64 = 24 * 3600 * 1000;
+
+/// What the cleaning took out.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Cleaning {
+    /// Days with a bad print.
+    bad_days: usize,
+    /// Holes (one or more missing days in a row).
+    holes: usize,
+    /// Days left out because their run was shorter than `MIN_RUN_DAYS`.
+    short_days: usize,
+    /// Runs scanned.
+    runs: usize,
+}
+
+/// True when a day's prices cannot be real: a wick far beyond both the
+/// open and the close, or a close far from the close before.
+fn bad_print(b: &Bar, prev_close: Option<f64>) -> bool {
+    let top = b.open.max(b.close);
+    let bottom = b.open.min(b.close);
+    let wick = (top > 0.0 && b.high / top > MAX_WICK) || (b.low > 0.0 && bottom / b.low > MAX_WICK);
+    let jump = prev_close
+        .filter(|p| *p > 0.0)
+        .is_some_and(|p| b.close / p > MAX_DAY_JUMP || p / b.close > MAX_DAY_JUMP);
+    wick || jump
+}
+
+/// Cuts a daily history into runs of consecutive days with no bad print.
+fn clean_runs(daily: &[Bar], stats: &mut Cleaning) -> Vec<Vec<Bar>> {
+    let mut runs: Vec<Vec<Bar>> = Vec::new();
+    let mut current: Vec<Bar> = Vec::new();
+    let mut close_run = |run: &mut Vec<Bar>, stats: &mut Cleaning| {
+        if run.len() >= MIN_RUN_DAYS {
+            stats.runs += 1;
+            runs.push(std::mem::take(run));
+        } else {
+            stats.short_days += run.len();
+            run.clear();
+        }
+    };
+    for b in daily {
+        if current
+            .last()
+            .is_some_and(|last| b.open_time_ms - last.open_time_ms > ONE_DAY_MS)
+        {
+            stats.holes += 1;
+            close_run(&mut current, stats);
+        }
+        if bad_print(b, current.last().map(|x| x.close)) {
+            stats.bad_days += 1;
+            close_run(&mut current, stats);
+            continue;
+        }
+        current.push(*b);
+    }
+    close_run(&mut current, stats);
+    runs
+}
 
 struct Frame {
     name: &'static str,
@@ -240,29 +317,26 @@ fn passes(rows: &[Row], base: Option<Base>, split_ms: i64) -> bool {
         && base.is_some_and(|b| dev_mean > b.dev && fin_mean > b.fin)
 }
 
-/// The coins that gave the setup the most R, largest first.
+/// The coins that gave the setup the most R, largest first (a coin may
+/// have several runs).
 fn top_winners<'a>(charts: &[&'a Chart], keep: Keep, n: usize) -> Vec<&'a str> {
-    let mut totals: Vec<(&str, f64)> = charts
-        .iter()
-        .map(|c| {
-            (
-                c.id.as_str(),
-                closed(c, keep).map(|t| net_r(c, t, 1.0)).sum::<f64>(),
-            )
-        })
-        .filter(|(_, r)| *r > 0.0)
-        .collect();
+    let mut by_coin: BTreeMap<&str, f64> = BTreeMap::new();
+    for c in charts {
+        *by_coin.entry(c.id.as_str()).or_default() +=
+            closed(c, keep).map(|t| net_r(c, t, 1.0)).sum::<f64>();
+    }
+    let mut totals: Vec<(&str, f64)> = by_coin.into_iter().filter(|(_, r)| *r > 0.0).collect();
     totals.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(b.0)));
     totals.into_iter().take(n).map(|(id, _)| id).collect()
 }
 
 /// How many coins traded and the share of trades of the busiest one.
 fn spread(charts: &[&Chart], keep: Keep) -> (usize, String, f64) {
-    let counts: Vec<(&str, usize)> = charts
-        .iter()
-        .map(|c| (c.id.as_str(), closed(c, keep).count()))
-        .filter(|(_, n)| *n > 0)
-        .collect();
+    let mut by_coin: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in charts {
+        *by_coin.entry(c.id.as_str()).or_default() += closed(c, keep).count();
+    }
+    let counts: Vec<(&str, usize)> = by_coin.into_iter().filter(|(_, n)| *n > 0).collect();
     let total: usize = counts.iter().map(|(_, n)| n).sum();
     let top = counts
         .iter()
@@ -297,6 +371,12 @@ fn variant(
     let all_base = base(charts, universe, keep, trend_only, max_hold, split_ms);
     let (text, positive_and_above) = line(label, &all, split_ms, all_base);
     println!(" {text}");
+    let outliers = all.iter().filter(|r| r.1 > SANE_MAX_R).count();
+    if outliers > 0 {
+        println!(
+            "      ATENÇÃO: {outliers} trades acima de {SANE_MAX_R:.0}R, o que um alvo de 2R não explica (dado suspeito que a limpeza não pegou)."
+        );
+    }
     let dead_rows = rows(
         &charts
             .iter()
@@ -414,49 +494,53 @@ fn report(
     }
 }
 
-/// The daily and weekly charts of every coin, with the buys whose signal
-/// was in the universe, and how many coins had no history.
+/// The daily and weekly charts of every clean run of every coin, with the
+/// buys whose signal was in the universe, how many coins had no history,
+/// and what the cleaning took out.
 fn build_charts(
     data_dir: &Path,
     ids: &BTreeSet<String>,
     dead: &BTreeSet<String>,
     universe: &Universe,
-) -> Result<(Charts, usize), Box<dyn std::error::Error>> {
+) -> Result<(Charts, usize, Cleaning), Box<dyn std::error::Error>> {
     let dir = coin_dir(data_dir);
     let mut charts: Charts = [Vec::new(), Vec::new()];
     let mut missing = 0;
+    let mut cleaning = Cleaning::default();
     for id in ids {
-        let daily = read_coin(&dir, id)?;
-        if daily.is_empty() {
+        let history = read_coin(&dir, id)?;
+        if history.is_empty() {
             missing += 1;
             continue;
         }
-        for (slot, frame) in charts.iter_mut().zip(&FRAMES) {
-            let bars = if frame.weekly {
-                weekly(&daily)
-            } else {
-                daily.clone()
-            };
-            let params = Params {
-                cost: 0.0,
-                ..Params::with_max_hold(frame.max_hold)
-            };
-            let (trades, _) = scan(&bars, params);
-            let trades = trades
-                .into_iter()
-                .filter(|t| t.side == Side::Long)
-                .filter(|t| universe.has(id, bars[t.signal_index].open_time_ms))
-                .collect();
-            slot.push(Chart {
-                id: id.clone(),
-                dead: dead.contains(id),
-                bars,
-                trades,
-                costs: CostBook::new(&daily),
-            });
+        for daily in clean_runs(&history, &mut cleaning) {
+            for (slot, frame) in charts.iter_mut().zip(&FRAMES) {
+                let bars = if frame.weekly {
+                    weekly(&daily)
+                } else {
+                    daily.clone()
+                };
+                let params = Params {
+                    cost: 0.0,
+                    ..Params::with_max_hold(frame.max_hold)
+                };
+                let (trades, _) = scan(&bars, params);
+                let trades = trades
+                    .into_iter()
+                    .filter(|t| t.side == Side::Long)
+                    .filter(|t| universe.has(id, bars[t.signal_index].open_time_ms))
+                    .collect();
+                slot.push(Chart {
+                    id: id.clone(),
+                    dead: dead.contains(id),
+                    bars,
+                    trades,
+                    costs: CostBook::new(&daily),
+                });
+            }
         }
     }
-    Ok((charts, missing))
+    Ok((charts, missing, cleaning))
 }
 
 /// Runs the study and prints it.
@@ -514,10 +598,14 @@ pub fn cmd_longtail_study(data_dir: &Path, candidates_path: &Path) -> CliResult 
     println!(
         "Para passar: prova antes de nov/2024 (pelo menos 30 trades e t de 2 ou mais), positivo depois (pelo menos 10 trades), acima da base nos dois períodos e, nas conferências, o mesmo sem as {TOP_WINNERS} moedas que mais deram lucro, positivo com o dobro do custo e nenhuma moeda com mais da metade dos trades."
     );
-    let (charts, missing) = build_charts(data_dir, &ids, &dead, &universe)?;
+    let (charts, missing, cleaning) = build_charts(data_dir, &ids, &dead, &universe)?;
     if missing > 0 {
         println!("Sem histórico (ficaram de fora): {missing} moedas.");
     }
+    println!(
+        "Limpeza dos dados (o histórico de moedas pequenas tem dias faltando e preços registrados errado): {} dias com preço impossível tirados (fechamento mais de {MAX_DAY_JUMP:.0} vezes acima ou abaixo do dia anterior, ou máxima/mínima mais de {MAX_WICK:.0} vezes além da abertura e do fechamento), {} buracos de dias faltando. O histórico foi cortado nesses pontos em {} trechos de dias seguidos, e cada setup só é procurado dentro de um trecho; {} dias em trechos com menos de {MIN_RUN_DAYS} dias ficaram de fora.",
+        cleaning.bad_days, cleaning.holes, cleaning.runs, cleaning.short_days
+    );
     let mut verdicts = Verdicts {
         good: Vec::new(),
         close: Vec::new(),
@@ -569,6 +657,62 @@ mod tests {
             low: 1.0,
             close: 1.0,
             volume,
+        }
+    }
+
+    fn priced(i: i64, open: f64, high: f64, low: f64, close: f64) -> Bar {
+        Bar {
+            open_time_ms: i * DAY,
+            open,
+            high,
+            low,
+            close,
+            volume: 1.0,
+        }
+    }
+
+    #[test]
+    fn bad_prints_are_found() {
+        let fine = priced(0, 1.0, 1.4, 0.8, 1.2);
+        assert!(!bad_print(&fine, Some(1.0)));
+        // A close a million times lower than the day before.
+        assert!(bad_print(&priced(1, 1.0, 1.0, 1e-6, 1e-6), Some(1.0)));
+        // A high 4000 times above the open and the close.
+        assert!(bad_print(&priced(2, 1e-7, 4e-4, 1e-7, 1e-7), Some(1e-7)));
+        // A low far below both.
+        assert!(bad_print(&priced(3, 1.0, 1.0, 0.1, 1.0), Some(1.0)));
+        // A real doubling is not a bad print.
+        assert!(!bad_print(&priced(4, 1.0, 2.2, 0.9, 2.0), Some(1.0)));
+    }
+
+    #[test]
+    fn runs_break_at_holes_and_bad_prints() {
+        let mut daily: Vec<Bar> = (0..40).map(|i| priced(i, 1.0, 1.1, 0.9, 1.0)).collect();
+        // A bad print on day 40, then 40 good days, a hole of 5 days, 10
+        // good days (too short), a hole, and 35 good days.
+        daily.push(priced(40, 1.0, 1.0, 1e-9, 1e-9));
+        daily.extend((41..81).map(|i| priced(i, 1.0, 1.1, 0.9, 1.0)));
+        daily.extend((86..96).map(|i| priced(i, 1.0, 1.1, 0.9, 1.0)));
+        daily.extend((100..135).map(|i| priced(i, 1.0, 1.1, 0.9, 1.0)));
+        let mut stats = Cleaning::default();
+        let runs = clean_runs(&daily, &mut stats);
+        let lens: Vec<usize> = runs.iter().map(Vec::len).collect();
+        assert_eq!(lens, [40, 40, 35]);
+        assert_eq!(
+            stats,
+            Cleaning {
+                bad_days: 1,
+                holes: 2,
+                short_days: 10,
+                runs: 3,
+            }
+        );
+        // No run holds a gap.
+        for run in &runs {
+            assert!(
+                run.windows(2)
+                    .all(|w| w[1].open_time_ms - w[0].open_time_ms == DAY)
+            );
         }
     }
 

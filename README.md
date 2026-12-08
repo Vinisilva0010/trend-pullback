@@ -231,8 +231,18 @@ CoinGecko API.
   (entering on any candle with the same stop and target) pays the same cost.
   A setup passes only with proof in both periods above the base, the same
   without the three coins that gave it the most R, positive results at
-  twice the cost, and no coin with more than half of its trades. Results of
+    twice the cost, and no coin with more than half of its trades. Results of
   the coins that are dead today are shown apart.
+- **Data cleaning in the study:** CoinGecko's history of small coins has
+  holes (days with no candle, up to almost three years) and bad prints (a
+  close a million times off for one day, a high thousands of times above
+  the day's open and close). A day whose close is more than 10 times above
+  or below the day before, or whose high or low is more than 5 times beyond
+  both its open and close, is dropped, and each coin is cut at every hole
+  and every dropped day into runs of consecutive days; setups and base
+  entries are scanned inside a run only, and runs under 30 days are left
+  out. The stored files are not changed. The study prints what was taken
+  out and warns about any trade above 3R, which a 2R target cannot give.
 - **Downloads:** six coins at the same time while the calls stay under 400
   a minute (the plan allows 500). A coin CoinGecko has no data for (HTTP
   404) is reported as `not_found`, not as a failure. `--status
