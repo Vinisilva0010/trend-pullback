@@ -27,7 +27,7 @@ use std::path::Path;
 use chrono::{DateTime, NaiveDate};
 use tp_core::intraday::Bar;
 use tp_core::liquidity::simple_atr;
-use tp_core::market::Candle;
+use tp_core::market::{Candle, CandleFields};
 use tp_core::stormer::ema;
 use tp_core::support::{horizontal_levels, support_below};
 use tp_data::history::{processed_dir, read_series};
@@ -144,8 +144,14 @@ impl Track {
 
 /// Follows a plan bar by bar. Inside one bar the worst order is assumed:
 /// fills first, then the stop, and targets only from the next bar.
-#[allow(clippy::too_many_lines)] // one pass over the bars with every rule in order
+#[cfg(test)]
 fn follow(plan: &Plan, path: &Track, atr: f64) -> Option<Outcome> {
+    follow_with(plan, path, atr, COST)
+}
+
+/// [`follow`] with a round-trip cost of `cost` per unit of money bought.
+#[allow(clippy::too_many_lines)] // one pass over the bars with every rule in order
+fn follow_with(plan: &Plan, path: &Track, atr: f64, cost: f64) -> Option<Outcome> {
     let (start, _) = *path.days.get(plan.day)?;
     let last_order_day = plan.day + plan.valid_days - 1;
     let mut pending: Vec<(f64, f64)> = plan.entries.clone();
@@ -190,7 +196,7 @@ fn follow(plan: &Plan, path: &Track, atr: f64) -> Option<Outcome> {
                         cost_basis += share;
                         filled += share;
                         fills += 1;
-                        result -= share * COST;
+                        result -= share * cost;
                         filled_now = true;
                         false
                     } else {
@@ -258,7 +264,7 @@ fn follow(plan: &Plan, path: &Track, atr: f64) -> Option<Outcome> {
             if let Exit::Runner { trail, .. } = plan.exit
                 && breakeven_done
             {
-                let mut s = stop.max(avg * (1.0 + COST));
+                let mut s = stop.max(avg * (1.0 + cost));
                 if half_done {
                     s = s.max(highest - trail * atr);
                 }
@@ -313,7 +319,7 @@ fn supports_at(candles: &[Candle], bars: &[Bar], atr: Option<f64>, t: usize) -> 
 }
 
 /// One coin ready for the plans.
-struct Coin {
+pub(crate) struct Coin {
     symbol: String,
     bars: Vec<Bar>,
     atr: Vec<Option<f64>>,
@@ -322,6 +328,8 @@ struct Coin {
     path: Track,
     /// Supports below each day's close, nearest first (from day 200 on).
     supports: Vec<Vec<f64>>,
+    /// Round-trip cost of a plan decided at each day; empty means [`COST`].
+    costs: Vec<f64>,
 }
 
 impl Coin {
@@ -349,7 +357,35 @@ impl Coin {
             bars,
             path,
             supports,
+            costs: Vec::new(),
         })
+    }
+
+    /// A coin from daily bars (followed on the daily candles), with the
+    /// round-trip cost of a plan decided at each day.
+    pub(crate) fn from_bars(symbol: &str, bars: &[Bar], costs: Vec<f64>) -> Option<Self> {
+        let candles: Vec<Candle> = bars
+            .iter()
+            .map(|b| {
+                Candle::try_new(CandleFields {
+                    date: DateTime::from_timestamp_millis(b.open_time_ms)?.date_naive(),
+                    open: b.open,
+                    high: b.high,
+                    low: b.low,
+                    close: b.close,
+                    volume: b.volume,
+                    quote_volume: b.volume,
+                })
+                .ok()
+            })
+            .collect::<Option<_>>()?;
+        let mut coin = Self::new(symbol, &candles, None)?;
+        coin.costs = costs;
+        Some(coin)
+    }
+
+    fn cost(&self, t: usize) -> f64 {
+        self.costs.get(t).copied().unwrap_or(COST)
     }
 
     fn uptrend(&self, t: usize) -> Option<bool> {
@@ -553,8 +589,9 @@ fn run(kind: Kind, coins: &[Coin], universe: Option<&Universe>) -> Rows {
                 continue;
             };
             let atr = coin.atr[t].unwrap_or(0.0);
+            let cost = coin.cost(t);
             if t >= base_free
-                && let Some(o) = follow(&base, &coin.path, atr)
+                && let Some(o) = follow_with(&base, &coin.path, atr, cost)
             {
                 rows.base.push((
                     coin.bars[o.first_day].open_time_ms,
@@ -564,7 +601,7 @@ fn run(kind: Kind, coins: &[Coin], universe: Option<&Universe>) -> Rows {
                 ));
                 base_free = o.last_day + 1;
             }
-            match follow(&plan, &coin.path, atr) {
+            match follow_with(&plan, &coin.path, atr, cost) {
                 Some(o) if o.fills > 0 => {
                     rows.plan.push((
                         coin.bars[o.first_day].open_time_ms,
@@ -738,6 +775,19 @@ fn print_legs(coin: &Coin) {
     );
 }
 
+/// Every plan over some coins on daily candles (each only in the months it
+/// was in `universe`). Returns the labels of the plans that passed.
+pub(crate) fn daily_plans(coins: &[Coin], universe: &Universe, split_ms: i64) -> Vec<String> {
+    let mut good = Vec::new();
+    for kind in Kind::ALL {
+        let rows = run(kind, coins, Some(universe));
+        if report(kind, &rows, split_ms) {
+            good.push(kind.label());
+        }
+    }
+    good
+}
+
 fn load(data_dir: &Path, symbol: &str, hourly: bool) -> Option<Coin> {
     let candles = read_series(&processed_dir(data_dir).join(format!("{symbol}.csv"))).ok()?;
     let hourly = if hourly {
@@ -851,6 +901,26 @@ mod tests {
             close,
             volume: 1.0,
         }
+    }
+
+    #[test]
+    fn a_coin_from_daily_bars_keeps_its_costs() {
+        let bars: Vec<Bar> = (0..250)
+            .map(|d| {
+                let p = 100.0 + f64::from(u8::try_from(d % 20).unwrap());
+                bar(d, p, p + 2.0, p - 2.0, p + 1.0)
+            })
+            .collect();
+        let costs = vec![0.012; 250];
+        let coin = Coin::from_bars("some-coin", &bars, costs).unwrap();
+        assert_eq!(coin.cost(10), 0.012);
+        assert_eq!(coin.bars.len(), 250);
+        // Fewer than 200 days: no coin (the levels need a year of data).
+        assert!(Coin::from_bars("short", &bars[..150], Vec::new()).is_none());
+        // A bad price is refused.
+        let mut bad = bars.clone();
+        bad[3].low = -1.0;
+        assert!(Coin::from_bars("bad", &bad, Vec::new()).is_none());
     }
 
     fn plan(entries: Vec<(f64, f64)>, stop: Stop, exit: Exit) -> Plan {

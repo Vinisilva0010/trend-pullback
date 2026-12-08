@@ -11,6 +11,8 @@
 //! - `tp longtail monthly`: the monthly universe (most volume in the 30 days
 //!   before each month) in `data/coingecko/longtail_monthly_universe.csv`.
 //! - `tp longtail study`: the Stormer setups (buys) on that universe.
+//! - `tp longtail capitulation` and `tp longtail support`: the capitulation
+//!   and support studies on that universe.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -91,6 +93,18 @@ pub(crate) enum Action {
     /// Test the Stormer setups (buys) on the monthly universe, with the same
     /// pass rule as every study.
     Study {
+        /// The candidates file (to tell the dead coins).
+        #[arg(long, default_value = "config/longtail_candidates.csv")]
+        list: PathBuf,
+    },
+    /// Test the capitulation candles on the monthly universe.
+    Capitulation {
+        /// The candidates file (to tell the dead coins).
+        #[arg(long, default_value = "config/longtail_candidates.csv")]
+        list: PathBuf,
+    },
+    /// Test the support plans on the monthly universe.
+    Support {
         /// The candidates file (to tell the dead coins).
         #[arg(long, default_value = "config/longtail_candidates.csv")]
         list: PathBuf,
@@ -193,6 +207,10 @@ pub(crate) async fn cmd_longtail(data_dir: &Path, action: Action) -> CliResult {
             .await
         }
         Action::Study { list } => super::longtail_study::cmd_longtail_study(data_dir, &list),
+        Action::Capitulation { list } => {
+            super::longtail_more::cmd_longtail_capitulation(data_dir, &list).await
+        }
+        Action::Support { list } => super::longtail_more::cmd_longtail_support(data_dir, &list),
         Action::Monthly {
             list,
             size,

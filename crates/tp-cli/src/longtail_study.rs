@@ -62,7 +62,7 @@ const ONE_DAY_MS: i64 = 24 * 3600 * 1000;
 
 /// What the cleaning took out.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-struct Cleaning {
+pub(crate) struct Cleaning {
     /// Days with a bad print.
     bad_days: usize,
     /// Holes (one or more missing days in a row).
@@ -550,62 +550,100 @@ fn report(
     }
 }
 
-/// The daily and weekly charts of every clean run of every coin, with the
-/// buys whose signal was in the universe, how many coins had no history,
-/// and what the cleaning took out.
-fn build_charts(
+/// One clean run of a coin, ready for any study.
+pub(crate) struct Run {
+    pub(crate) id: String,
+    pub(crate) daily: Vec<Bar>,
+    /// The coin is dead today and this run ends where its history ends:
+    /// its last price is the loss it was.
+    pub(crate) died_here: bool,
+    /// The coin is dead today.
+    pub(crate) dead: bool,
+    /// Round-trip cost of a buy at each day of the run.
+    pub(crate) costs: Vec<f64>,
+}
+
+/// The clean runs of every coin, how many coins had no history, and what
+/// the cleaning took out.
+pub(crate) fn coin_runs(
     data_dir: &Path,
     ids: &BTreeSet<String>,
     dead: &BTreeSet<String>,
-    universe: &Universe,
-) -> Result<(Charts, usize, Cleaning), Box<dyn std::error::Error>> {
+) -> Result<(Vec<Run>, usize, Cleaning), Box<dyn std::error::Error>> {
     let dir = coin_dir(data_dir);
-    let mut charts: Charts = [Vec::new(), Vec::new()];
+    let mut out = Vec::new();
     let mut missing = 0;
     let mut cleaning = Cleaning::default();
     for id in ids {
         let history = read_coin(&dir, id)?;
-        if history.is_empty() {
+        let Some(end) = history.last().map(|b| b.open_time_ms) else {
             missing += 1;
             continue;
-        }
+        };
+        let is_dead = dead.contains(id);
         for daily in clean_runs(&history, &mut cleaning) {
-            for (slot, frame) in charts.iter_mut().zip(&FRAMES) {
-                let bars = if frame.weekly {
-                    weekly(&daily)
-                } else {
-                    daily.clone()
-                };
-                let params = Params {
-                    cost: 0.0,
-                    ..Params::with_max_hold(frame.max_hold)
-                };
-                let (trades, _) = scan(&bars, params);
-                let trades = trades
-                    .into_iter()
-                    .filter(|t| t.side == Side::Long)
-                    .filter(|t| universe.has(id, bars[t.signal_index].open_time_ms))
-                    .collect();
-                slot.push(Chart {
-                    id: id.clone(),
-                    dead: dead.contains(id),
-                    bars,
-                    trades,
-                    costs: CostBook::new(&daily),
-                });
-            }
+            let book = CostBook::new(&daily);
+            out.push(Run {
+                id: id.clone(),
+                died_here: is_dead && daily.last().is_some_and(|b| b.open_time_ms == end),
+                dead: is_dead,
+                costs: book.days.iter().map(|(_, c)| *c).collect(),
+                daily,
+            });
         }
     }
-    Ok((charts, missing, cleaning))
+    Ok((out, missing, cleaning))
 }
 
-/// Runs the study and prints it.
-///
-/// # Errors
-///
-/// Returns an error when the universe, the candidates or a coin file cannot
-/// be read.
-pub fn cmd_longtail_study(data_dir: &Path, candidates_path: &Path) -> CliResult {
+/// The daily and weekly charts of every run, with the buys whose signal
+/// was in the universe.
+fn build_charts(runs: &[Run], universe: &Universe) -> Charts {
+    let mut charts: Charts = [Vec::new(), Vec::new()];
+    for run in runs {
+        for (slot, frame) in charts.iter_mut().zip(&FRAMES) {
+            let bars = if frame.weekly {
+                weekly(&run.daily)
+            } else {
+                run.daily.clone()
+            };
+            let params = Params {
+                cost: 0.0,
+                ..Params::with_max_hold(frame.max_hold)
+            };
+            let (trades, _) = scan(&bars, params);
+            let trades = trades
+                .into_iter()
+                .filter(|t| t.side == Side::Long)
+                .filter(|t| universe.has(&run.id, bars[t.signal_index].open_time_ms))
+                .collect();
+            slot.push(Chart {
+                id: run.id.clone(),
+                dead: run.dead,
+                bars,
+                trades,
+                costs: CostBook::new(&run.daily),
+            });
+        }
+    }
+    charts
+}
+
+/// The universe and its coins, as every long-tail study reads them.
+pub(crate) struct Setting {
+    pub(crate) split_ms: i64,
+    pub(crate) universe: Universe,
+    pub(crate) ids: BTreeSet<String>,
+    pub(crate) dead: BTreeSet<String>,
+    pub(crate) first: YearMonth,
+    pub(crate) last: YearMonth,
+}
+
+/// Reads the monthly universe (months with at least 20 coins) and which
+/// coins are dead today.
+pub(crate) fn load_setting(
+    data_dir: &Path,
+    candidates_path: &Path,
+) -> Result<Setting, Box<dyn std::error::Error>> {
     let split_ms = held_out_start()?
         .and_hms_opt(23, 59, 59)
         .ok_or("invalid date")?
@@ -620,16 +658,15 @@ pub fn cmd_longtail_study(data_dir: &Path, candidates_path: &Path) -> CliResult 
             monthly_path.display()
         )
     })?;
-    let all_months = parse_monthly(&monthly_path.display().to_string(), &text)?;
-    let months: BTreeMap<YearMonth, BTreeSet<String>> = all_months
-        .into_iter()
-        .filter(|(_, ids)| ids.len() >= MIN_COINS_PER_MONTH)
-        .map(|(m, ids)| (m, ids.into_iter().collect()))
-        .collect();
-    let (Some(first), Some(last)) = (months.keys().next(), months.keys().next_back()) else {
+    let months: BTreeMap<YearMonth, BTreeSet<String>> =
+        parse_monthly(&monthly_path.display().to_string(), &text)?
+            .into_iter()
+            .filter(|(_, ids)| ids.len() >= MIN_COINS_PER_MONTH)
+            .map(|(m, ids)| (m, ids.into_iter().collect()))
+            .collect();
+    let (Some(&first), Some(&last)) = (months.keys().next(), months.keys().next_back()) else {
         return Err("the monthly universe has no month with enough coins".into());
     };
-    let (first, last) = (*first, *last);
     let ids: BTreeSet<String> = months.values().flatten().cloned().collect();
     let dead: BTreeSet<String> = parse_candidates(
         &candidates_path.display().to_string(),
@@ -639,29 +676,61 @@ pub fn cmd_longtail_study(data_dir: &Path, candidates_path: &Path) -> CliResult 
     .filter(|c| c.status == CoinStatus::Inactive)
     .map(|c| c.id)
     .collect();
-    let universe = Universe::new(months);
-    println!(
-        "Setups do Stormer na cauda longa da Solana: em cada mês, as moedas emitidas na Solana com mais volume nos 30 dias antes, de {first} a {last} ({} moedas diferentes, {} delas já mortas hoje). O sinal de uma moeda só conta nos meses em que ela estava nesse grupo. Meses com menos de {MIN_COINS_PER_MONTH} moedas ficaram de fora.",
-        ids.len(),
-        ids.iter().filter(|id| dead.contains(*id)).count()
-    );
-    println!(
-        "Só compras: não dá para vender a descoberto um token da cauda longa na Solana. Entrada no rompimento da máxima do candle de sinal no candle seguinte, stop na mínima do padrão, alvo de 2 vezes o risco. 1R = o que se perde no stop."
-    );
-    println!(
-        "Custo de ida e volta de cada trade pelo volume médio por dia da moeda nos 30 dias antes da entrada: 0,4% com US$ 5 milhões ou mais, 0,6% de US$ 1 a 5 milhões, 1,2% de US$ 250 mil a 1 milhão e 2% abaixo disso. A base paga o mesmo custo."
-    );
-    println!(
-        "Para passar: prova antes de nov/2024 (pelo menos 30 trades e t de 2 ou mais), positivo depois (pelo menos 10 trades), acima da base nos dois períodos e, nas conferências, o mesmo sem as {TOP_WINNERS} moedas que mais deram lucro, positivo com o dobro do custo e nenhuma moeda com mais da metade dos trades."
-    );
-    let (charts, missing, cleaning) = build_charts(data_dir, &ids, &dead, &universe)?;
+    Ok(Setting {
+        split_ms,
+        universe: Universe::new(months),
+        ids,
+        dead,
+        first,
+        last,
+    })
+}
+
+/// Prints what the cleaning took out.
+pub(crate) fn print_cleaning(missing: usize, cleaning: Cleaning) {
     if missing > 0 {
         println!("Sem histórico (ficaram de fora): {missing} moedas.");
     }
     println!(
-        "Limpeza dos dados (o histórico de moedas pequenas tem dias faltando e preços registrados errado): {} dias com preço impossível tirados (fechamento mais de {MAX_DAY_JUMP:.0} vezes acima ou abaixo do dia anterior, ou máxima/mínima mais de {MAX_WICK:.0} vezes além da abertura e do fechamento), {} buracos de dias faltando. O histórico foi cortado nesses pontos em {} trechos de dias seguidos, e cada setup só é procurado dentro de um trecho; {} dias em trechos com menos de {MIN_RUN_DAYS} dias ficaram de fora.",
+        "Limpeza dos dados (o histórico de moedas pequenas tem dias faltando e preços registrados errado): {} dias com preço impossível tirados (fechamento mais de {MAX_DAY_JUMP:.0} vezes acima ou abaixo do dia anterior, ou máxima/mínima mais de {MAX_WICK:.0} vezes além da abertura e do fechamento), {} buracos de dias faltando. O histórico foi cortado nesses pontos em {} trechos de dias seguidos, e cada teste só olha dentro de um trecho; {} dias em trechos com menos de {MIN_RUN_DAYS} dias ficaram de fora.",
         cleaning.bad_days, cleaning.holes, cleaning.runs, cleaning.short_days
     );
+}
+
+/// The universe line every long-tail study starts with.
+pub(crate) fn print_universe(what: &str, s: &Setting) {
+    println!(
+        "{what} na cauda longa da Solana: em cada mês, as moedas emitidas na Solana com mais volume nos 30 dias antes, de {} a {} ({} moedas diferentes, {} delas já mortas hoje). O sinal de uma moeda só conta nos meses em que ela estava nesse grupo. Meses com menos de {MIN_COINS_PER_MONTH} moedas ficaram de fora.",
+        s.first,
+        s.last,
+        s.ids.len(),
+        s.ids.iter().filter(|id| s.dead.contains(*id)).count()
+    );
+}
+
+/// The cost line every long-tail study prints.
+pub(crate) const COST_TEXT: &str = "Custo de ida e volta de cada compra pelo volume médio por dia da moeda nos 30 dias antes da entrada: 0,4% com US$ 5 milhões ou mais, 0,6% de US$ 1 a 5 milhões, 1,2% de US$ 250 mil a 1 milhão e 2% abaixo disso. A base paga o mesmo custo.";
+
+/// Runs the study and prints it.
+///
+/// # Errors
+///
+/// Returns an error when the universe, the candidates or a coin file cannot
+/// be read.
+pub fn cmd_longtail_study(data_dir: &Path, candidates_path: &Path) -> CliResult {
+    let setting = load_setting(data_dir, candidates_path)?;
+    let (split_ms, universe) = (setting.split_ms, &setting.universe);
+    print_universe("Setups do Stormer", &setting);
+    println!(
+        "Só compras: não dá para vender a descoberto um token da cauda longa na Solana. Entrada no rompimento da máxima do candle de sinal no candle seguinte, stop na mínima do padrão, alvo de 2 vezes o risco. 1R = o que se perde no stop."
+    );
+    println!("{COST_TEXT}");
+    println!(
+        "Para passar: prova antes de nov/2024 (pelo menos 30 trades e t de 2 ou mais), positivo depois (pelo menos 10 trades), acima da base nos dois períodos e, nas conferências, o mesmo sem as {TOP_WINNERS} moedas que mais deram lucro, positivo com o dobro do custo e nenhuma moeda com mais da metade dos trades."
+    );
+    let (runs, missing, cleaning) = coin_runs(data_dir, &setting.ids, &setting.dead)?;
+    print_cleaning(missing, cleaning);
+    let charts = build_charts(&runs, universe);
     let mut verdicts = Verdicts {
         good: Vec::new(),
         close: Vec::new(),
@@ -671,7 +740,7 @@ pub fn cmd_longtail_study(data_dir: &Path, candidates_path: &Path) -> CliResult 
         report(
             &format!("Cauda longa da Solana, {}", frame.name),
             &refs,
-            &universe,
+            universe,
             frame.max_hold,
             split_ms,
             &mut verdicts,
@@ -743,6 +812,43 @@ mod tests {
         let entries = base_entries(&bars, 0.05, false, p);
         assert_eq!(entries[0].0, 1);
         assert!((entries[0].1 - 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn only_the_last_run_of_a_dead_coin_keeps_its_death() {
+        use std::fmt::Write as _;
+        let data = std::env::temp_dir().join(format!("tp-lt-runs-{}", std::process::id()));
+        let dir = coin_dir(&data);
+        std::fs::create_dir_all(&dir).unwrap();
+        // 40 days, a hole of 3 days, 40 more days.
+        let mut text = String::from("open_time_ms,open,high,low,close,volume\n");
+        for i in (0..40).chain(43..83) {
+            writeln!(text, "{},1,1.1,0.9,1,2000000", i * DAY).unwrap();
+        }
+        std::fs::write(dir.join("dead-coin.csv"), &text).unwrap();
+        std::fs::write(dir.join("live-coin.csv"), &text).unwrap();
+        let ids: BTreeSet<String> = ["dead-coin", "live-coin", "no-file"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        let dead: BTreeSet<String> = std::iter::once("dead-coin".to_owned()).collect();
+        let (runs, missing, cleaning) = coin_runs(&data, &ids, &dead).unwrap();
+        assert_eq!(missing, 1);
+        assert_eq!(cleaning.holes, 2);
+        let died: Vec<(&str, bool)> = runs.iter().map(|r| (r.id.as_str(), r.died_here)).collect();
+        assert_eq!(
+            died,
+            [
+                ("dead-coin", false),
+                ("dead-coin", true),
+                ("live-coin", false),
+                ("live-coin", false)
+            ]
+        );
+        // $2M a day: 0.6% from the second day on.
+        assert_eq!(runs[0].costs[5], 0.006);
+        assert_eq!(runs[0].costs.len(), runs[0].daily.len());
+        std::fs::remove_dir_all(&data).unwrap();
     }
 
     #[test]

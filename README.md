@@ -182,7 +182,9 @@ CoinGecko API.
     tp longtail candidates   # config/longtail_candidates.csv
     tp longtail coins        # daily coin history, for the studies
         tp longtail monthly      # data/coingecko/longtail_monthly_universe.csv
-    tp longtail study        # Stormer setups (buys) on that universe
+        tp longtail study        # Stormer setups (buys) on that universe
+    tp longtail capitulation # capitulation candles on that universe
+    tp longtail support      # support plans on that universe
     tp longtail fetch        # candles of each token's largest pool today (live)
 
 - **Candidates:** every coin CoinGecko lists with a Solana token address,
@@ -233,6 +235,14 @@ CoinGecko API.
   without the three coins that gave it the most R, positive results at
     twice the cost, and no coin with more than half of its trades. Results of
   the coins that are dead today are shown apart.
+- **Capitulation and support:** `tp longtail capitulation` and `tp longtail
+  support` run the rules of `tp capitulation-study` (part 1, the candles,
+  with and without Fear & Greed at 20 or less) and `tp support-study` (the
+  daily-candle plans) on the same monthly universe, cleaned runs and
+  volume-based costs. In the capitulation study a run that ends with the
+  coin's death keeps the last price; a run that ends at a hole or a bad
+  print leaves the later returns unknown. The support plans need runs of
+  200 days or more, because the levels need a year of data.
 - **Data cleaning in the study:** CoinGecko's history of small coins has
   holes (days with no candle, up to almost three years) and bad prints (a
   close a million times off for one day, a high thousands of times above

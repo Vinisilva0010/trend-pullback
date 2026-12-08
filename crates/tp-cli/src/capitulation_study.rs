@@ -37,23 +37,31 @@ const COOLDOWN: usize = 30;
 const COST: f64 = 0.002;
 
 /// One coin's daily candles.
-struct Coin {
-    symbol: String,
-    bars: Vec<Bar>,
+pub(crate) struct Coin {
+    pub(crate) symbol: String,
+    pub(crate) bars: Vec<Bar>,
     /// Still traded at the end of the data (not delisted).
-    alive: bool,
+    pub(crate) alive: bool,
+    /// Round-trip cost of a buy at each candle; empty means [`COST`].
+    pub(crate) costs: Vec<f64>,
+}
+
+impl Coin {
+    fn cost(&self, i: usize) -> f64 {
+        self.costs.get(i).copied().unwrap_or(COST)
+    }
 }
 
 /// Return in percent from the open of `entry` to the close `h` days later,
 /// with costs. When the history ends first: `None` for a coin still traded
 /// (the future is not known yet), the last close for a delisted one.
-fn forward(bars: &[Bar], entry: usize, h: usize, alive: bool) -> Option<f64> {
+fn forward(bars: &[Bar], entry: usize, h: usize, alive: bool, cost: f64) -> Option<f64> {
     let open = bars.get(entry)?.open;
     if alive && entry + h >= bars.len() {
         return None;
     }
     let last = bars.get((entry + h).min(bars.len() - 1))?.close;
-    (open > 0.0).then(|| (last / open - 1.0 - COST) * 100.0)
+    (open > 0.0).then(|| (last / open - 1.0 - cost) * 100.0)
 }
 
 /// Deepest fall in percent below the entry within 30 days.
@@ -138,12 +146,8 @@ fn median(values: &[f64]) -> f64 {
 /// only on days `eligible` allows. `(dev, final)`. The median, because a
 /// coin that went up 100 times in a year would make the mean of every day
 /// meaningless.
-fn base(
-    bars: &[Bar],
-    alive: bool,
-    split_ms: i64,
-    eligible: &dyn Fn(usize) -> bool,
-) -> Vec<(f64, f64)> {
+fn base(coin: &Coin, split_ms: i64, eligible: &dyn Fn(usize) -> bool) -> Vec<(f64, f64)> {
+    let bars = &coin.bars;
     HORIZONS
         .iter()
         .map(|h| {
@@ -152,7 +156,7 @@ fn base(
                 if !eligible(i) {
                     continue;
                 }
-                if let Some(r) = forward(bars, i, *h, alive) {
+                if let Some(r) = forward(bars, i, *h, coin.alive, coin.cost(i)) {
                     if bars[i].open_time_ms <= split_ms {
                         dev.push(r);
                     } else {
@@ -165,17 +169,12 @@ fn base(
         .collect()
 }
 
-fn event(
-    bars: &[Bar],
-    alive: bool,
-    entry: usize,
-    base: &[(f64, f64)],
-    split_ms: i64,
-) -> Option<Event> {
+fn event(coin: &Coin, entry: usize, base: &[(f64, f64)], split_ms: i64) -> Option<Event> {
+    let bars = &coin.bars;
     let entry_ms = bars.get(entry)?.open_time_ms;
     let returns: Vec<Option<f64>> = HORIZONS
         .iter()
-        .map(|h| forward(bars, entry, *h, alive))
+        .map(|h| forward(bars, entry, *h, coin.alive, coin.cost(entry)))
         .collect();
     let excess = returns
         .iter()
@@ -280,7 +279,7 @@ fn candle_events(
     let mut out = Vec::new();
     for c in coins {
         let member = |i: usize| universe.is_none_or(|u| u.has(&c.symbol, c.bars[i].open_time_ms));
-        let base = base(&c.bars, c.alive, split_ms, &member);
+        let base = base(c, split_ms, &member);
         let mut next_free = 0;
         for t in 1..c.bars.len() {
             if t < next_free || !member(t) {
@@ -297,13 +296,45 @@ fn candle_events(
                     continue;
                 }
             }
-            if let Some(e) = event(&c.bars, c.alive, entry, &base, split_ms) {
+            if let Some(e) = event(c, entry, &base, split_ms) {
                 out.push(e);
                 next_free = entry + COOLDOWN;
             }
         }
     }
     out
+}
+
+/// Part 1 for some coins: every capitulation candle, with and without the
+/// Fear & Greed filter. Returns the labels of the rules that passed.
+pub(crate) fn candle_rules(
+    coins: &[Coin],
+    universe: Option<&Universe>,
+    fear: &BTreeMap<NaiveDate, u8>,
+    split_ms: i64,
+) -> Vec<String> {
+    let mut good = Vec::new();
+    let rules = [
+        Candle::Wick(0.15),
+        Candle::Wick(0.25),
+        Candle::DropAndRecovery,
+    ];
+    for rule in rules {
+        for fear_max in [None, Some(20)] {
+            let label = match fear_max {
+                None => rule.label(),
+                Some(m) => format!(
+                    "{} — só com o Medo e Ganância em {m} ou menos no dia",
+                    rule.label()
+                ),
+            };
+            let events = candle_events(coins, universe, rule, fear, fear_max, split_ms);
+            if report(&label, &events, split_ms) {
+                good.push(label);
+            }
+        }
+    }
+    good
 }
 
 /// The gauges on one coin: the first day of each episode.
@@ -339,6 +370,7 @@ fn load(data_dir: &Path, symbol: &str) -> Option<Coin> {
         symbol: symbol.to_owned(),
         bars,
         alive: true,
+        costs: Vec::new(),
     })
 }
 
@@ -420,27 +452,7 @@ pub async fn cmd_capitulation_study(data_dir: &Path) -> CliResult {
     println!(
         "PARTE 1: a barra de capitulação, no BTC, ETH, SOL e nas outras {others} moedas do universo (cada uma só nos meses em que estava nele)."
     );
-    let mut good = Vec::new();
-    let rules = [
-        Candle::Wick(0.15),
-        Candle::Wick(0.25),
-        Candle::DropAndRecovery,
-    ];
-    for rule in rules {
-        for fear_max in [None, Some(20)] {
-            let label = match fear_max {
-                None => rule.label(),
-                Some(m) => format!(
-                    "{} — só com o Medo e Ganância em {m} ou menos no dia",
-                    rule.label()
-                ),
-            };
-            let events = candle_events(&all, universe.as_ref(), rule, &fear, fear_max, split_ms);
-            if report(&label, &events, split_ms) {
-                good.push(label);
-            }
-        }
-    }
+    let good = candle_rules(&all, universe.as_ref(), &fear, split_ms);
 
     println!();
     println!("PARTE 2: as réguas, no BTC, ETH e SOL. Poucos casos: cada um é listado.");
@@ -467,11 +479,11 @@ pub async fn cmd_capitulation_study(data_dir: &Path) -> CliResult {
         println!(" {name}");
         for coin in &big {
             let member = |_: usize| true;
-            let base = base(&coin.bars, coin.alive, split_ms, &member);
+            let base = base(coin, split_ms, &member);
             let days = gauge_days(coin, &fear, test.as_ref());
             let events: Vec<Event> = days
                 .iter()
-                .filter_map(|e| event(&coin.bars, coin.alive, *e, &base, split_ms))
+                .filter_map(|e| event(coin, *e, &base, split_ms))
                 .collect();
             let short = coin.symbol.trim_end_matches("USDT");
             if events.is_empty() {
@@ -570,8 +582,8 @@ mod tests {
         let bars = vec![bar(0, 10.0, 10.0, 10.0, 10.0), bar(1, 10.0, 10.0, 2.0, 2.0)];
         // 365 days later does not exist: a delisted coin keeps its last close (2);
         // for a coin still traded the result is not known yet.
-        assert_eq!(forward(&bars, 0, 365, true), None);
-        let r = forward(&bars, 0, 365, false).unwrap();
+        assert_eq!(forward(&bars, 0, 365, true, COST), None);
+        let r = forward(&bars, 0, 365, false, COST).unwrap();
         assert!((r - (-80.0 - COST * 100.0)).abs() < 1e-9, "{r}");
         assert!((worst_after(&bars, 0).unwrap() + 80.0).abs() < 1e-9);
     }
@@ -584,6 +596,7 @@ mod tests {
                 .map(|d| bar(d, 100.0, 100.0, 99.0, 100.0))
                 .collect(),
             alive: true,
+            costs: Vec::new(),
         };
         let fear: BTreeMap<NaiveDate, u8> = (0..100)
             .filter_map(|d| {
