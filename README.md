@@ -184,7 +184,8 @@ CoinGecko API.
         tp longtail monthly      # data/coingecko/longtail_monthly_universe.csv
         tp longtail study        # Stormer setups (buys) on that universe
     tp longtail capitulation # capitulation candles on that universe
-    tp longtail support      # support plans on that universe
+        tp longtail support      # support plans on that universe
+    tp longtail live --notify   # daily scan, paper book and receipt chain
     tp longtail fetch        # candles of each token's largest pool today (live)
 
 - **Candidates:** every coin CoinGecko lists with a Solana token address,
@@ -243,6 +244,24 @@ CoinGecko API.
   coin's death keeps the last price; a run that ends at a hole or a bad
   print leaves the later returns unknown. The support plans need runs of
   200 days or more, because the levels need a year of data.
+- **Live:** `tp longtail live` follows, on the coins of the current month,
+  the only rule that passed on the long tail: the daily gap buy with the
+  trend (+0.53R a trade in 61 trades until Oct 2024, +0.15R in 16 after;
+  the recent period is small and every alert says so). It downloads the
+  latest days of those coins (`--no-fetch` skips it), scans the last clean
+  run of each with the same cost as the study, and sends the signal, entry,
+  exit and expiry stages to Telegram (`--notify`; `--dry-run` saves and
+  sends nothing). The paper book "cauda" holds up to five trades, each at
+  most a fifth of the balance. The daily closed-candle buy with the trend
+  (positive and above the base, but it failed the checks) is followed on
+  the dashboard only, marked as not proven.
+- **Receipts:** every new signal, proven or not, gets a receipt before its
+  result is known: the SHA-256 of a plain text holding its number, the hash
+  of the receipt before it, the setup, the verdict of the test, the coin,
+  its token address, the signal day, trigger, stop, target and the git
+  commit of the rules. A receipt left out or changed breaks the chain. The
+  chain is in `data/live/longtail_receipts.csv` (`n,hash,prev,preimage`)
+  until the hashes go to Solana devnet.
 - **Data cleaning in the study:** CoinGecko's history of small coins has
   holes (days with no candle, up to almost three years) and bad prints (a
   close a million times off for one day, a high thousands of times above

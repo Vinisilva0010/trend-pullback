@@ -26,11 +26,12 @@ pub const TRADES_FILE: &str = "smc_trades_v2.csv";
 /// Start time of each paper book.
 pub const BOOKS_FILE: &str = "smc_books_v2.csv";
 /// Timeframes that have a paper book (the daily one had too few trades to test).
-pub const BOOK_FRAMES: [(&str, &str); 4] = [
+pub const BOOK_FRAMES: [(&str, &str); 5] = [
     ("st1d", "Stormer diário (trap)"),
     ("1h", "curto (1h)"),
     ("4h", "swing (4h)"),
     (crate::stock_trades::BOOK, crate::stock_trades::BOOK_LABEL),
+    (crate::longtail_live::BOOK, crate::longtail_live::BOOK_LABEL),
 ];
 const TRADES_HEADER: &str = "key,tf,asset,side,fill_ms,exit_ms,entry,stop,exit,r,status";
 
@@ -244,6 +245,8 @@ impl TradeRow {
 pub fn position_cap(book: &str) -> f64 {
     if book == crate::stock_trades::BOOK {
         crate::stock_trades::POSITION_CAP
+    } else if book == crate::longtail_live::BOOK {
+        crate::longtail_live::POSITION_CAP
     } else {
         1.0
     }
@@ -383,7 +386,11 @@ pub fn position_line_capped(label: &str, equity: f64, entry: f64, stop: f64, cap
     let capped = if move_share * cap >= BOOK_RISK {
         ""
     } else if cap < 1.0 {
-        " (o limite por trade; o stop é curto e a conta segura até três trades ao mesmo tempo)"
+        if (cap * 5.0 - 1.0).abs() < 1e-9 {
+            " (o limite por trade; o stop é curto e a conta segura até cinco trades ao mesmo tempo)"
+        } else {
+            " (o limite por trade; o stop é curto e a conta segura até três trades ao mesmo tempo)"
+        }
     } else {
         " (todo o saldo; o stop é curto e a posição não passa do saldo)"
     };

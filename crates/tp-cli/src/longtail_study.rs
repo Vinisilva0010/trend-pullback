@@ -86,7 +86,7 @@ fn bad_print(b: &Bar, prev_close: Option<f64>) -> bool {
 }
 
 /// Cuts a daily history into runs of consecutive days with no bad print.
-fn clean_runs(daily: &[Bar], stats: &mut Cleaning) -> Vec<Vec<Bar>> {
+pub(crate) fn clean_runs(daily: &[Bar], stats: &mut Cleaning) -> Vec<Vec<Bar>> {
     let mut runs: Vec<Vec<Bar>> = Vec::new();
     let mut current: Vec<Bar> = Vec::new();
     let mut close_run = |run: &mut Vec<Bar>, stats: &mut Cleaning| {

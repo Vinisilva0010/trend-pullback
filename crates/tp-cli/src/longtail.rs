@@ -13,6 +13,8 @@
 //! - `tp longtail study`: the Stormer setups (buys) on that universe.
 //! - `tp longtail capitulation` and `tp longtail support`: the capitulation
 //!   and support studies on that universe.
+//! - `tp longtail live`: the daily scan of the setup that passed, with the
+//!   paper book and the receipt chain.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -96,6 +98,22 @@ pub(crate) enum Action {
         /// The candidates file (to tell the dead coins).
         #[arg(long, default_value = "config/longtail_candidates.csv")]
         list: PathBuf,
+    },
+    /// Scan the current month's coins for the setup that passed, follow
+    /// signals, entries and exits, keep the paper book and the receipt chain.
+    Live {
+        /// The candidates file.
+        #[arg(long, default_value = "config/longtail_candidates.csv")]
+        list: PathBuf,
+        /// Send the alerts to Telegram.
+        #[arg(long)]
+        notify: bool,
+        /// Print only: nothing saved or sent.
+        #[arg(long)]
+        dry_run: bool,
+        /// Do not download the latest days first.
+        #[arg(long)]
+        no_fetch: bool,
     },
     /// Test the capitulation candles on the monthly universe.
     Capitulation {
@@ -207,6 +225,15 @@ pub(crate) async fn cmd_longtail(data_dir: &Path, action: Action) -> CliResult {
             .await
         }
         Action::Study { list } => super::longtail_study::cmd_longtail_study(data_dir, &list),
+        Action::Live {
+            list,
+            notify,
+            dry_run,
+            no_fetch,
+        } => {
+            super::longtail_live::cmd_longtail_live(data_dir, &list, notify, dry_run, !no_fetch)
+                .await
+        }
         Action::Capitulation { list } => {
             super::longtail_more::cmd_longtail_capitulation(data_dir, &list).await
         }

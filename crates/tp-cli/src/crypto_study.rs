@@ -58,6 +58,14 @@ impl Universe {
         Self { months }
     }
 
+    /// The last month and its members.
+    pub(crate) fn latest(&self) -> Option<(YearMonth, Vec<String>)> {
+        self.months
+            .iter()
+            .next_back()
+            .map(|(m, ids)| (*m, ids.iter().cloned().collect()))
+    }
+
     /// Every coin that was ever in the universe.
     pub(crate) fn symbols(&self) -> impl Iterator<Item = &String> {
         self.months.values().flatten()

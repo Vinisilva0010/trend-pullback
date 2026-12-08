@@ -70,6 +70,7 @@ mod dashboard;
 mod day_study;
 mod ipo;
 mod longtail;
+mod longtail_live;
 mod longtail_more;
 mod longtail_study;
 mod markets;
@@ -3690,7 +3691,16 @@ fn fmt_price(v: f64) -> String {
     } else if v >= 1.0 {
         format!("{v:.2}")
     } else {
-        format!("{v:.6}")
+        // At least four significant digits: long-tail tokens cost a tiny
+        // fraction of a dollar (0.00001234), where six decimals show 0.000012.
+        let mut zeros = 0_usize;
+        let mut x = v;
+        while x > 0.0 && x < 0.1 && zeros < 30 {
+            x *= 10.0;
+            zeros += 1;
+        }
+        let decimals = (zeros + 4).max(6);
+        format!("{v:.decimals$}")
     }
 }
 

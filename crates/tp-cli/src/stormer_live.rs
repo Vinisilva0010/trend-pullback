@@ -296,6 +296,10 @@ pub struct Follow<'a> {
     /// An extra line for a signal's message (what a test found about
     /// signals like this one), when there is one.
     pub note: &'a dyn Fn(&Chart, &Signal) -> Option<String>,
+    /// The line that says what the test found about a role, when the
+    /// default one (the ten-year tests of the main coins and stocks) does
+    /// not fit.
+    pub role_line: Option<&'a dyn Fn(Role) -> String>,
 }
 
 /// New stages for one coin, and the closed trades for the paper book
@@ -324,6 +328,7 @@ pub fn stage_alerts(
         book_charts: &["1d"],
         pick: &pick,
         note: &|_, _| None,
+        role_line: None,
     };
     stage_alerts_with(
         asset,
@@ -398,7 +403,10 @@ pub fn stage_alerts_with(
                         "; e a tendência é de queda (preço abaixo da média de 8, e a de 8 abaixo da de 80)",
                 }
             );
-            let _ = write!(text, "\n{}", r.line());
+            let line = follow
+                .role_line
+                .map_or_else(|| r.line().to_owned(), |f| f(r));
+            let _ = write!(text, "\n{line}");
             let trend_only =
                 s.pattern == Pattern::OneTwoThreeInside || s.pattern == Pattern::OneTwoThree;
             let _ = write!(

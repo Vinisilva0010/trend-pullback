@@ -16,5 +16,6 @@ pub mod month;
 pub mod news;
 pub mod notify;
 pub mod positioning;
+pub mod receipt;
 pub mod universe;
 pub mod yahoo;

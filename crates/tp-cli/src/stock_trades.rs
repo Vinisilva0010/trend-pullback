@@ -264,6 +264,7 @@ pub fn run(
             book_charts: &["1d", "1w"],
             pick: &pick,
             note: &note,
+            role_line: None,
         };
         let (stages, rows) =
             stage_alerts_with(s.symbol, s.name, s.charts, now_ms, sent, books, &follow);
