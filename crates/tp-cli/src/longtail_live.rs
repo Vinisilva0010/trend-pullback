@@ -141,6 +141,27 @@ fn live_chart(history: &[Bar], now_ms: i64, cleaning: &mut Cleaning) -> Option<(
     ))
 }
 
+/// The latest trades of the followed setup in the scanned history, newest
+/// first: (entry day close, coin name, result in R when closed).
+fn latest_trades(coins: &[LiveCoin]) -> Vec<(i64, String, Option<f64>)> {
+    let mut out = Vec::new();
+    for coin in coins {
+        for c in &coin.charts {
+            for t in &c.trades {
+                if role(c.tf, t.pattern, t.side, t.with_trend) == Some(Role::Candidate) {
+                    out.push((
+                        c.close_ms(t.entry_index),
+                        coin.name.clone(),
+                        (t.how != Exit::Open).then_some(t.r),
+                    ));
+                }
+            }
+        }
+    }
+    out.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    out
+}
+
 /// Which triggered trades go into the book: the ones already in it stay;
 /// the others in order of entry, while fewer than [`MAX_OPEN`] are open.
 fn picks(coins: &[LiveCoin], books: &Books, sent: &BTreeSet<String>) -> BTreeMap<String, Pick> {
@@ -432,6 +453,22 @@ pub async fn cmd_longtail_live(
         "Cauda longa, universo de {month}: {} moedas olhadas; {skipped} ficaram de fora (histórico limpo com menos de {MIN_DAYS} dias ou sem dado dos últimos {STALE_DAYS} dias).",
         coins.len()
     );
+    let latest = latest_trades(&coins);
+    let in_90 = latest
+        .iter()
+        .filter(|(ms, _, _)| *ms > now_ms - 90 * DAY_MS)
+        .count();
+    println!(
+        "Gap a favor da tendência no histórico dessas moedas: {} trades no total, {in_90} nos últimos 90 dias (no teste, cerca de 1 a cada 3 semanas no universo todo). Os mais recentes:",
+        latest.len()
+    );
+    for (ms, name, r) in latest.iter().take(5) {
+        let day = DateTime::from_timestamp_millis(*ms)
+            .map(|d| d.format("%d/%m/%Y").to_string())
+            .unwrap_or_default();
+        let result = r.map_or_else(|| "ainda aberto".to_owned(), super::r_pt);
+        println!(" entrada em {day}, {name}: {result}");
+    }
     let live_dir = data_dir.join("live");
     let sent_path = live_dir.join(SENT_FILE);
     let receipts_path = live_dir.join(RECEIPTS_FILE);
@@ -613,6 +650,9 @@ mod tests {
         assert!(signal.1.message.contains(&r.hash));
         assert!(signal.1.message.contains("PASSOU NO TESTE DA CAUDA LONGA"));
         assert!(signal.1.message.contains(ATTRIBUTION));
+        // The trade history of the setup, newest first.
+        let latest = latest_trades(&coins);
+        assert!(latest.windows(2).all(|w| w[0].0 >= w[1].0));
         // The next run already sent it: no new stage, no new receipt.
         let sent: BTreeSet<String> = first.keys.iter().cloned().collect();
         let again = run(&coins, now, &sent, &mut books, &first.receipts, "abc123").unwrap();

@@ -15,6 +15,11 @@ mkdir -p data/live
   if [[ " $* " != *" --dry-run "* ]]; then
     mcode=0
     timeout 10m ./target/release/tp markets --notify || mcode=$?
-    echo "=== markets end $(date -Is), exit code $mcode ==="
+        echo "=== markets end $(date -Is), exit code $mcode ==="
+    # Solana long tail (CoinGecko daily candles close at 00:00 UTC, 21:00
+    # Brasília): the gap buy with the trend, its paper book and receipts.
+    lcode=0
+    timeout 15m ./target/release/tp longtail live --notify || lcode=$?
+    echo "=== longtail end $(date -Is), exit code $lcode ==="
   fi
 } >> data/live/run.log 2>&1
