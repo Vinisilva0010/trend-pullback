@@ -185,7 +185,9 @@ CoinGecko API.
         tp longtail study        # Stormer setups (buys) on that universe
     tp longtail capitulation # capitulation candles on that universe
         tp longtail support      # support plans on that universe
-    tp longtail live --notify   # daily scan, paper book and receipt chain
+        tp longtail live --notify   # daily scan, paper book and receipt chain
+    tp longtail chain sync      # the receipts to Solana devnet
+    tp longtail chain verify 3  # recompute receipt 3 and compare with devnet
     tp longtail fetch        # candles of each token's largest pool today (live)
 
 - **Candidates:** every coin CoinGecko lists with a Solana token address,
@@ -262,6 +264,33 @@ CoinGecko API.
   commit of the rules. A receipt left out or changed breaks the chain. The
   chain is in `data/live/longtail_receipts.csv` (`n,hash,prev,preimage`)
   until the hashes go to Solana devnet.
+- **Receipts on Solana devnet:** the program in `onchain/` (Anchor 1.2.0)
+  keeps one book per wallet; each receipt is its own account at the address
+  derived from the book and its number, with the hash, the hash before it,
+  its kind (signal, exit, daily scan) and the slot and time Solana recorded
+  it. The program refuses a receipt whose number is not the next one or
+  whose `prev` is not the last hash, so a receipt cannot be skipped or
+  replaced. Besides signals, each closed paper trade gets an exit receipt
+  and every daily run gets a scan receipt: the Merkle root of one line per
+  coin looked at (last day, close, setup or `none`), saved in
+  `data/live/longtail_scans/<day>.txt`. `tp longtail chain sync` sends the
+  receipts devnet does not have (after checking that the last one it has is
+  the same); `tp longtail chain verify <n>` recomputes a receipt from its
+  text (and a scan from its lines) and compares it with devnet. The client
+  is plain Rust (ed25519 signing, legacy transactions, JSON-RPC), checks
+  the genesis hash and refuses any cluster but devnet. Deploy once:
+
+      cd onchain
+      anchor keys sync          # program id into lib.rs and Anchor.toml
+      anchor build
+      solana program deploy target/deploy/tp_receipts.so \
+        --program-id target/deploy/tp_receipts-keypair.json --url devnet
+      cd .. && ./target/release/tp longtail chain init \
+        --program "$(solana address -k onchain/target/deploy/tp_receipts-keypair.json)"
+
+  Devnet SOL is free (`solana airdrop 2 --url devnet` or
+  https://faucet.solana.com). `config/longtail_onchain.txt` holds only
+  public keys.
 - **Data cleaning in the study:** CoinGecko's history of small coins has
   holes (days with no candle, up to almost three years) and bad prints (a
   close a million times off for one day, a high thousands of times above

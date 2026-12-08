@@ -70,6 +70,7 @@ mod dashboard;
 mod day_study;
 mod ipo;
 mod longtail;
+mod longtail_chain;
 mod longtail_live;
 mod longtail_more;
 mod longtail_study;

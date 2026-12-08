@@ -15,6 +15,7 @@
 //!   and support studies on that universe.
 //! - `tp longtail live`: the daily scan of the setup that passed, with the
 //!   paper book and the receipt chain.
+//! - `tp longtail chain`: that chain on Solana devnet.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -114,6 +115,11 @@ pub(crate) enum Action {
         /// Do not download the latest days first.
         #[arg(long)]
         no_fetch: bool,
+    },
+    /// The receipt chain on Solana devnet.
+    Chain {
+        #[command(subcommand)]
+        action: super::longtail_chain::Action,
     },
     /// Test the capitulation candles on the monthly universe.
     Capitulation {
@@ -234,6 +240,7 @@ pub(crate) async fn cmd_longtail(data_dir: &Path, action: Action) -> CliResult {
             super::longtail_live::cmd_longtail_live(data_dir, &list, notify, dry_run, !no_fetch)
                 .await
         }
+        Action::Chain { action } => super::longtail_chain::cmd_chain(data_dir, action).await,
         Action::Capitulation { list } => {
             super::longtail_more::cmd_longtail_capitulation(data_dir, &list).await
         }

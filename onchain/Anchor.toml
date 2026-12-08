@@ -1,0 +1,17 @@
+# Solana devnet program that keeps the long-tail receipt chain.
+# Build and deploy from this folder: see the "Receipts on Solana devnet"
+# section of the README. Devnet only: the client refuses any other cluster.
+
+[toolchain]
+anchor_version = "1.2.0"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+tp_receipts = "11111111111111111111111111111111"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"

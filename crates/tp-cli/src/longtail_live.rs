@@ -30,7 +30,9 @@ use tp_data::coingecko::{ATTRIBUTION, ApiKey, Client, KEY_NAME};
 use tp_data::live::parse_env;
 use tp_data::longtail::{Candidate as Listed, parse_candidates};
 use tp_data::notify::send_telegram;
-use tp_data::receipt::{self, Receipt, SignalFields};
+use tp_data::onchain::Config;
+use tp_data::receipt::{self, ExitFields, Kind, Receipt, ScanFields, SignalFields};
+use tp_data::solana::explorer_address;
 
 use super::CliResult;
 use super::longtail_study::{Cleaning, clean_runs, cost_for_volume, load_setting};
@@ -162,6 +164,39 @@ fn latest_trades(coins: &[LiveCoin]) -> Vec<(i64, String, Option<f64>)> {
     out
 }
 
+/// One line per scanned coin, sorted: its last closed day and close, and
+/// the followed setup it signalled on that day (or `none`). The Merkle
+/// root of these lines goes into the day's scan receipt.
+fn scan_lines(coins: &[LiveCoin]) -> (String, Vec<String>) {
+    let mut day_ms = 0;
+    let mut lines: Vec<String> = coins
+        .iter()
+        .filter_map(|coin| {
+            let c = coin.charts.first()?;
+            let last = c.bars.len().checked_sub(1)?;
+            let bar = c.bars[last];
+            day_ms = day_ms.max(bar.open_time_ms);
+            let signal = c
+                .signals
+                .iter()
+                .find(|s| {
+                    s.signal_index == last && role(c.tf, s.pattern, s.side, s.with_trend).is_some()
+                })
+                .map_or("none", |s| setup_code(s.pattern));
+            let day = DateTime::from_timestamp_millis(bar.open_time_ms)?.date_naive();
+            Some(format!(
+                "coin={}|last_day={day}|close={}|signal={signal}",
+                coin.id, bar.close
+            ))
+        })
+        .collect();
+    lines.sort();
+    let day = DateTime::from_timestamp_millis(day_ms)
+        .map(|d| d.date_naive().to_string())
+        .unwrap_or_default();
+    (day, lines)
+}
+
 /// Which triggered trades go into the book: the ones already in it stay;
 /// the others in order of entry, while fewer than [`MAX_OPEN`] are open.
 fn picks(coins: &[LiveCoin], books: &Books, sent: &BTreeSet<String>) -> BTreeMap<String, Pick> {
@@ -242,6 +277,7 @@ pub struct LiveRun {
 }
 
 /// New stages, closed book trades and receipts for every coin.
+#[allow(clippy::too_many_lines)] // stages, signal receipts, then exit receipts
 ///
 /// # Errors
 ///
@@ -253,6 +289,7 @@ pub fn run(
     books: &mut Books,
     chain: &[Receipt],
     rules: &str,
+    onchain: Option<&Config>,
 ) -> Result<LiveRun, receipt::ReceiptError> {
     let chosen = picks(coins, books, sent);
     let pick = |_: &Chart, _: &Trade, k: &str| chosen.get(k).copied().unwrap_or(Pick::None);
@@ -292,8 +329,12 @@ pub fn run(
             let last = made.last().or_else(|| chain.last()).cloned();
             match receipt::next(last.as_ref(), &fields) {
                 Ok(r) => {
+                    let place = onchain.and_then(|c| c.receipt(r.n).ok()).map_or_else(
+                        || "registro local até ir para a Solana devnet".to_owned(),
+                        |a| format!("na Solana devnet em {}", explorer_address(&a)),
+                    );
                     let line = format!(
-                        "Recibo n.º {}: {} (hash do sinal, gravado antes de se saber o resultado; registro local até ir para a Solana devnet). Token: {}. {ATTRIBUTION}.",
+                        "Recibo n.º {}: {} (hash do sinal, gravado antes de se saber o resultado; {place}). Token: {}. {ATTRIBUTION}.",
                         r.n, r.hash, coin.address
                     );
                     made.push(r);
@@ -332,13 +373,41 @@ pub fn run(
     if let Some(e) = failed.into_inner() {
         return Err(e);
     }
+    // Each paper trade that closed gets its exit receipt.
+    let mut made = made.into_inner();
+    for row in out.rows.iter().filter(|r| r.tf == BOOK) {
+        let parts: Vec<&str> = row.key.split('|').collect();
+        let (Some(coin), Some(signal_ms)) = (
+            parts.first(),
+            parts.get(4).and_then(|m| m.parse::<i64>().ok()),
+        ) else {
+            continue;
+        };
+        let day = |ms: i64| {
+            DateTime::from_timestamp_millis(ms)
+                .map(|d| d.date_naive().to_string())
+                .unwrap_or_default()
+        };
+        let fields = ExitFields {
+            setup: setup_code(Pattern::GapTrap).to_owned(),
+            coin: (*coin).to_owned(),
+            signal_day: day(signal_ms),
+            entry: row.entry,
+            exit_day: day(row.exit_ms),
+            exit: row.exit,
+            how: row.status.clone(),
+            r: row.r,
+        };
+        let last = made.last().or_else(|| chain.last()).cloned();
+        made.push(receipt::next_exit(last.as_ref(), &fields)?);
+    }
     for (k, p) in &chosen {
         let mark = format!("{k}{IN_BOOK}");
         if *p == Pick::In && !sent.contains(&mark) {
             out.keys.push(mark);
         }
     }
-    out.receipts = made.into_inner();
+    out.receipts = made;
     Ok(out)
 }
 
@@ -478,7 +547,42 @@ pub async fn cmd_longtail_live(
     let sent = read_lines(&sent_path);
     let chain = receipt::read_chain(&std::fs::read_to_string(&receipts_path).unwrap_or_default())?;
     let mut books = Books::load(&live_dir, now_ms);
-    let found = run(&coins, now_ms, &sent, &mut books, &chain, &rules_commit())?;
+    let onchain = super::longtail_chain::config_if_any();
+    let rules = rules_commit();
+    let mut found = run(
+        &coins,
+        now_ms,
+        &sent,
+        &mut books,
+        &chain,
+        &rules,
+        onchain.as_ref(),
+    )?;
+    // One scan receipt a day: every coin looked at, signal or not.
+    let (scan_day, lines) = scan_lines(&coins);
+    let scanned_before = chain
+        .iter()
+        .chain(&found.receipts)
+        .any(|r| r.kind() == Kind::Scan && r.field("day") == Some(scan_day.as_str()));
+    if !lines.is_empty() && !scanned_before {
+        let last = found.receipts.last().or_else(|| chain.last()).cloned();
+        let r = receipt::next_scan(
+            last.as_ref(),
+            &ScanFields {
+                day: scan_day.clone(),
+                coins: lines.len(),
+                root: receipt::merkle_root(&lines),
+                rules: rules.clone(),
+            },
+        )?;
+        println!(
+            "Recibo n.º {} da varredura de {scan_day}: {} moedas, raiz de Merkle {}.",
+            r.n,
+            lines.len(),
+            r.field("root").unwrap_or_default()
+        );
+        found.receipts.push(r);
+    }
     let mut messages = Vec::new();
     for (_, stage) in &found.stages {
         if first_run && !stage.key.ends_with("|sinal") {
@@ -518,6 +622,16 @@ pub async fn cmd_longtail_live(
         );
     }
     std::fs::create_dir_all(&live_dir)?;
+    // The sent file exists after the first run even with nothing sent, so
+    // the next runs are not first runs.
+    if !sent_path.exists() {
+        std::fs::write(&sent_path, "")?;
+    }
+    if !scanned_before && !lines.is_empty() {
+        let dir = live_dir.join(super::longtail_chain::SCANS_DIR);
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(dir.join(format!("{scan_day}.txt")), lines.join("\n") + "\n")?;
+    }
     let trades = found.rows.iter().fold(String::new(), |mut out, r| {
         let _ = writeln!(out, "{}", r.csv());
         out
@@ -634,7 +748,16 @@ mod tests {
         }];
         let mut books = Books::default();
         books.starts.insert(BOOK.to_owned(), 0);
-        let first = run(&coins, now, &BTreeSet::new(), &mut books, &[], "abc123").unwrap();
+        let first = run(
+            &coins,
+            now,
+            &BTreeSet::new(),
+            &mut books,
+            &[],
+            "abc123",
+            None,
+        )
+        .unwrap();
         assert_eq!(first.receipts.len(), 1);
         let r = &first.receipts[0];
         assert!(
@@ -650,12 +773,27 @@ mod tests {
         assert!(signal.1.message.contains(&r.hash));
         assert!(signal.1.message.contains("PASSOU NO TESTE DA CAUDA LONGA"));
         assert!(signal.1.message.contains(ATTRIBUTION));
+        // The scan line of the coin says it signalled.
+        let (day, lines) = scan_lines(&coins);
+        assert_eq!(day, "1970-04-11");
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0].starts_with("coin=some-coin|last_day=1970-04-11|close="));
+        assert!(lines[0].ends_with("|signal=gap-long-trend-1d"));
         // The trade history of the setup, newest first.
         let latest = latest_trades(&coins);
         assert!(latest.windows(2).all(|w| w[0].0 >= w[1].0));
         // The next run already sent it: no new stage, no new receipt.
         let sent: BTreeSet<String> = first.keys.iter().cloned().collect();
-        let again = run(&coins, now, &sent, &mut books, &first.receipts, "abc123").unwrap();
+        let again = run(
+            &coins,
+            now,
+            &sent,
+            &mut books,
+            &first.receipts,
+            "abc123",
+            None,
+        )
+        .unwrap();
         assert!(again.receipts.is_empty());
         assert!(!again.stages.iter().any(|(_, s)| s.key.ends_with("|sinal")));
     }

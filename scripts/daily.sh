@@ -20,6 +20,12 @@ mkdir -p data/live
     # Brasília): the gap buy with the trend, its paper book and receipts.
     lcode=0
     timeout 15m ./target/release/tp longtail live --notify || lcode=$?
-    echo "=== longtail end $(date -Is), exit code $lcode ==="
+        echo "=== longtail end $(date -Is), exit code $lcode ==="
+    # The day's receipts to Solana devnet, once `tp longtail chain init` ran.
+    if [[ -f config/longtail_onchain.txt ]]; then
+      ccode=0
+      timeout 10m ./target/release/tp longtail chain sync || ccode=$?
+      echo "=== chain sync end $(date -Is), exit code $ccode ==="
+    fi
   fi
 } >> data/live/run.log 2>&1

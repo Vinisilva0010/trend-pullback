@@ -1,0 +1,23 @@
+[package]
+name = "tp-receipts"
+version = "0.1.0"
+description = "Long-tail receipt chain of trend-pullback: each receipt must name the hash of the one before."
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "tp_receipts"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = "=1.2.0"
