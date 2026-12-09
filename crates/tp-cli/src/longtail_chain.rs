@@ -9,8 +9,10 @@
 //!   scan, from the saved coin lines) and compares it with devnet.
 //!
 //! The wallet is the Solana CLI keypair (`SOLANA_KEYPAIR`, or
-//! `~/.config/solana/id.json`); the RPC is `SOLANA_RPC_URL` or the public
-//! devnet one. Any cluster other than devnet is refused.
+//! `~/.config/solana/id.json`); the RPC is `SOLANA_RPC_URL`, else the
+//! `json_rpc_url` of the Solana CLI config (`~/.config/solana/cli/config.yml`),
+//! else the public devnet one. Any cluster other than devnet is refused, and
+//! the URL is never printed (it may carry an API key).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -62,7 +64,26 @@ fn keypair_path() -> PathBuf {
 }
 
 fn rpc_url() -> String {
-    std::env::var("SOLANA_RPC_URL").unwrap_or_else(|_| DEFAULT_RPC.to_owned())
+    if let Ok(url) = std::env::var("SOLANA_RPC_URL")
+        && !url.trim().is_empty()
+    {
+        return url.trim().to_owned();
+    }
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let path = Path::new(&home).join(".config/solana/cli/config.yml");
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| rpc_from_cli_config(&text))
+        .unwrap_or_else(|| DEFAULT_RPC.to_owned())
+}
+
+/// The `json_rpc_url` line of a Solana CLI config, without quotes.
+fn rpc_from_cli_config(text: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let value = line.trim().strip_prefix("json_rpc_url:")?.trim();
+        let value = value.trim_matches(|c| c == '"' || c == '\'');
+        value.starts_with("http").then(|| value.to_owned())
+    })
 }
 
 fn load_config() -> Result<Config, Box<dyn std::error::Error>> {
@@ -282,4 +303,25 @@ async fn verify(rpc: &Rpc, data_dir: &Path, n: u64) -> CliResult {
         ),
     }
     Ok(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rpc_from_cli_config;
+
+    #[test]
+    fn reads_the_rpc_of_the_cli_config() {
+        let plain = "---\njson_rpc_url: https://devnet.example.com/?k=1\nwebsocket_url: \"\"\n";
+        assert_eq!(
+            rpc_from_cli_config(plain).as_deref(),
+            Some("https://devnet.example.com/?k=1")
+        );
+        let quoted = "json_rpc_url: \"https://api.devnet.solana.com\"\n";
+        assert_eq!(
+            rpc_from_cli_config(quoted).as_deref(),
+            Some("https://api.devnet.solana.com")
+        );
+        assert_eq!(rpc_from_cli_config("json_rpc_url: ''\n"), None);
+        assert_eq!(rpc_from_cli_config("keypair_path: /x\n"), None);
+    }
 }

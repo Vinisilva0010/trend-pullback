@@ -278,15 +278,30 @@ CoinGecko API.
   the same); `tp longtail chain verify <n>` recomputes a receipt from its
   text (and a scan from its lines) and compares it with devnet. The client
   is plain Rust (ed25519 signing, legacy transactions, JSON-RPC), checks
-  the genesis hash and refuses any cluster but devnet. Deploy once:
+  the genesis hash and refuses any cluster but devnet. The RPC is
+  `SOLANA_RPC_URL`, else the `json_rpc_url` of the Solana CLI config, else
+  the public devnet RPC; it is never printed, since a provider URL can
+  carry an API key.
+
+  Deploy once. Devnet accepts only sBPF v3 programs (SIMD-0500), and a
+  Solana CLI older than 4.3 cannot read a v3 file ("invalid file header"),
+  so the deploy uses Agave 4.3.2 unpacked inside `onchain/.tools/`
+  (ignored by git); the global `solana` install is not touched:
 
       cd onchain
       anchor keys sync          # program id into lib.rs and Anchor.toml
-      anchor build
-      solana program deploy target/deploy/tp_receipts.so \
+      anchor build              # Anchor 1.2 builds sBPF v3
+      mkdir -p .tools/agave-4.3.2
+      curl -fL https://github.com/anza-xyz/agave/releases/download/v4.3.2/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
+        | tar -xj -C .tools/agave-4.3.2
+      .tools/agave-4.3.2/solana-release/bin/solana program deploy \
+        target/deploy/tp_receipts.so \
         --program-id target/deploy/tp_receipts-keypair.json --url devnet
       cd .. && ./target/release/tp longtail chain init \
         --program "$(solana address -k onchain/target/deploy/tp_receipts-keypair.json)"
+
+  The deployed program: `GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq`
+  (https://explorer.solana.com/address/GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq?cluster=devnet).
 
   Devnet SOL is free (`solana airdrop 2 --url devnet` or
   https://faucet.solana.com). `config/longtail_onchain.txt` holds only
