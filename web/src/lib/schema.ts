@@ -317,7 +317,8 @@ export const LongtailReceiptSchema = z.object({
 export const LongtailSchema = z.object({
   version: z.literal(1),
   generated_ms: ms,
-  attribution: z.literal("Data by CoinGecko API"),
+  // The wording of CoinGecko's attribution guide; the older text is still read.
+  attribution: z.enum(["Data provided by CoinGecko", "Data by CoinGecko API"]),
   month: z.string().regex(/^\d{4}-\d{2}$/),
   onchain: z.object({ program: base58, authority: base58, book: base58 }).nullable(),
   receipts: z.array(LongtailReceiptSchema).max(3000),

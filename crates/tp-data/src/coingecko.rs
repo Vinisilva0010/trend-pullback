@@ -33,7 +33,7 @@ const KEY_HEADER: &str = "x-cg-pro-api-key";
 /// Name of the key in the environment and in `.env`.
 pub const KEY_NAME: &str = "COINGECKO_API_KEY";
 /// Text required on every screen that shows CoinGecko data.
-pub const ATTRIBUTION: &str = "Data by CoinGecko API";
+pub const ATTRIBUTION: &str = "Data provided by CoinGecko";
 /// CoinGecko category of the Solana ecosystem tokens.
 pub const SOLANA_CATEGORY: &str = "solana-ecosystem";
 /// First day of onchain candles on the Analyst plan (2021-09-01 UTC).

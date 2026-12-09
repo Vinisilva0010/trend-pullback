@@ -38,7 +38,7 @@ describe("long tail schema", () => {
   const sample = {
     version: 1,
     generated_ms: 10,
-    attribution: "Data by CoinGecko API",
+    attribution: "Data provided by CoinGecko",
     month: "2026-12",
     onchain: {
       program: "GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq",

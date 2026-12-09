@@ -6,6 +6,219 @@ test periods and also beat a simple base: entering on any candle with the
 same stop and target. Nothing here places orders. There are no exchange
 keys, and every trade in the books is a paper trade.
 
+## Long-Tail Pullback Radar (CoinGecko API x Superteam "Long Tail" hackathon)
+
+Track: Trading & Financial Markets.
+
+- Live page: https://trend-pullback.vercel.app/longtail (no login)
+- Demo video (3 minutes): _link added after recording_
+- Receipt program on Solana devnet:
+  [`GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq`](https://explorer.solana.com/address/GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq?cluster=devnet)
+
+**What it is.** A daily scanner for Solana-issued long-tail tokens that only
+alerts on a rule that first passed a test on the tokens' full CoinGecko
+history, dead tokens included, with trading costs taken out. After each
+daily close (00:00 UTC) it scans the most traded Solana-issued tokens of the
+month, follows the signals in a paper account, and writes a receipt for every
+signal, every closed paper trade and every day's scan. The receipts form a
+SHA-256 hash chain that is recorded on Solana devnet before the result of a
+trade is known, so the track record cannot be edited or picked after the
+fact. Anyone can check any receipt from the public page, in their own
+browser, against Solana devnet.
+
+**Who it is for.** A trader of small Solana tokens who wants to know whether
+a chart setup has ever worked on these tokens once costs and dead tokens are
+counted, and who wants to see a live record of it that nobody can rewrite.
+
+| | |
+| --- | --- |
+| ![Overview: the receipt chain and the token logos](docs/screenshots/longtail-1-overview.png) | ![A receipt verified against Solana devnet](docs/screenshots/longtail-2-verify.png) |
+| ![Today's scan with CoinGecko prices and logos](docs/screenshots/longtail-3-scan.png) | ![How the rules were tested](docs/screenshots/longtail-4-method.png) |
+
+### What was built from 1 December 2026
+
+trend-pullback existed before the hackathon as a research and alert tool for
+BTC, ETH, SOL and US stocks (Binance and Yahoo data, no CoinGecko, no
+Solana program). Everything below is new and separate, built from 1 December
+2026 (`git log --since=2026-12-01`):
+
+- A CoinGecko API client in Rust (`crates/tp-data/src/coingecko.rs`,
+  `coin_history.rs`): paid-plan key in a header only, rate spacing, retries.
+- The long-tail universe: every coin CoinGecko lists with a Solana address,
+  alive and delisted, the chain each was issued on, and a monthly universe of
+  the most traded ones built only from data known before each month
+  (`tp longtail candidates`, `coins`, `monthly`).
+- The long-tail studies: 39 rules (24 trend and gap setups, 6 capitulation
+  rules, 9 support plans) with data cleaning, volume-based costs and the pass
+  rule described below (`tp longtail study`, `capitulation`, `support`).
+- The live scan with Telegram alerts, the paper book "cauda" and the receipt
+  chain (`tp longtail live`).
+- The Anchor program `onchain/programs/tp_receipts`, deployed on devnet, and
+  a Rust devnet client that records and checks the receipts
+  (`tp longtail chain`).
+- The public page `/longtail` with in-browser receipt checks
+  (`web/src/app/longtail`, `web/src/components/LongtailApp.tsx`,
+  `web/src/lib/receiptCheck.ts`).
+
+### How CoinGecko API is used
+
+CoinGecko data drives every part of it: which tokens are scanned, the
+prices the rules run on, the costs, the history the rules were tested on,
+and the names, logos and 24-hour changes on the page.
+
+| Endpoint | Used for |
+| --- | --- |
+| `/coins/list?include_platform=true&status=active` and `status=inactive` | Every coin with a Solana address, delisted ones included, so the tests do not see only survivors. |
+| `/coins/categories/list`, `/coins/markets?category=...` | Excluding whole categories: stablecoins, liquid staking, wrapped, bridged and tokenized assets. |
+| `/coins/{id}` | The chain a coin was issued on (`asset_platform_id`), so bridged copies of tokens from other chains stay out. |
+| `/coins/{id}/ohlc/range` (daily) | Daily candles from listing to today, 175 days per call. The rules run on these candles. |
+| `/coins/{id}/market_chart/range` | Daily dollar volume: the monthly universe and the trading cost of each trade. |
+| `/coins/markets?ids=...` | Logos and 24-hour change of the scanned tokens for the page. |
+| `/onchain/networks/solana/tokens/{address}/ohlcv/day` | Candles of a token's most liquid Solana pool (live price and pool). |
+| `/ping` | `tp longtail ping` checks the key. |
+
+The key (`COINGECKO_API_KEY`) is read from the environment or `.env`, sent
+only in the `x-cg-pro-api-key` header and never printed, logged or sent to
+the page. Every screen and alert that shows CoinGecko data says "Data
+provided by CoinGecko" with a link to coingecko.com, as the attribution guide
+asks.
+
+### How Solana is used
+
+- **Solana token data.** The tokens are Solana-issued tokens, identified by
+  their Solana mint address in CoinGecko's platform data, and each signal
+  receipt carries the token's mint.
+- **A Solana program.** `onchain/programs/tp_receipts` (Anchor 1.2, sBPF v3)
+  keeps a book account and one account per receipt. `record` stores the
+  receipt's number, the previous hash, its hash, its kind (signal, closed
+  trade or daily scan), and the slot and time Solana recorded it. The
+  program refuses a receipt whose number is not the next one or whose
+  previous hash is not the book's last hash, so receipts cannot be skipped,
+  replaced or reordered. Accounts are PDAs: `["book", authority, name]` and
+  `["receipt", book, n]`.
+- **A plain Rust client** (`crates/tp-data/src/solana.rs`, `onchain.rs`):
+  ed25519 signing, legacy transactions and JSON-RPC, with a check of the
+  genesis hash so it refuses any cluster but devnet.
+- **In-browser checks.** "Verify this receipt on devnet" on the page
+  recomputes the SHA-256 of the receipt text, its link to the previous
+  receipt and, for a daily scan, the Merkle root of the published scan
+  lines, then reads the receipt account from `https://api.devnet.solana.com`
+  and compares its owner, book, number, previous hash, hash and kind. It
+  does not go through the dashboard server.
+
+Devnet only: nothing here holds or moves real funds.
+
+### Are the numbers right, and is the risk visible?
+
+- **No survivorship bias.** Delisted tokens are in the candidates and in the
+  history; each month's universe uses only the 30 days before that month
+  (at least $1.5 million of volume, a price on at least 25 of those days,
+  the 100 largest, pegged prices dropped).
+- **Costs.** Each trade pays a round-trip cost set by the token's average
+  daily volume in the 30 days before entry: 0.4% at $5 million a day or
+  more, 0.6% at $1 to 5 million, 1.2% at $250,000 to $1 million and 2%
+  below that (pool fees plus the price moved by a small order).
+- **Bad data.** A day whose close is more than 10 times the day before, or
+  whose high or low is more than 5 times beyond its open and close, is
+  dropped, and each token is cut at every gap in its data.
+- **The pass rule.** Until October 2024: at least 30 trades and a t-statistic
+  or sign test of 2 or more. From November 2024: at least 10 trades and a
+  positive average. In both periods it must beat a base that enters on any
+  day with the same stop and target. It must also stay positive without its
+  three best tokens and at twice the cost, with no token giving more than
+  half of the trades.
+- **Result.** 1 rule of 39 passed: the daily gap buy with the trend (the
+  day opens below the previous day's low and closes back above it, with the
+  8-day average above the 80-day average and the close above the 8-day
+  average; buy above that day's high, stop at its low, target at twice the
+  risk, at most 30 days). It averaged +0.53R a trade over 61 trades until
+  October 2024 (base +0.06R) and +0.15R over 16 trades from November 2024
+  (base -0.08R), after costs. 1R is the loss when the stop is hit. The later
+  period is small, so the page and every alert call this weak evidence; the
+  paper book and its receipts are how it is followed from here. The other
+  38 rules did not pass and never alert.
+- **Risk in the paper book.** At most 5 open trades, each sized at a fifth
+  of the account, every trade with a stop. No orders are placed.
+
+### Run it
+
+Requirements: Rust 1.98 or newer, Node.js 20.9 or newer, a CoinGecko API key
+(the hackathon's Analyst key works). The devnet step also needs the Solana
+CLI and Anchor 1.2.
+
+```bash
+git clone https://github.com/Vinisilva0010/trend-pullback.git && cd trend-pullback
+cp .env.example .env              # put your key in COINGECKO_API_KEY=
+cargo build --release
+./target/release/tp longtail ping # checks the key
+```
+
+Data and studies (the full history download takes hours on the Analyst
+plan; `--limit 50` tries the pipeline on 50 coins):
+
+```bash
+./target/release/tp longtail coins          # daily history of every Solana-issued candidate
+./target/release/tp longtail monthly        # monthly universe
+./target/release/tp longtail study          # 24 trend and gap setups
+./target/release/tp longtail capitulation   # 6 capitulation rules
+./target/release/tp longtail support        # 9 support plans
+```
+
+`config/longtail_candidates.csv` (every CoinGecko coin with a Solana
+address, alive and delisted, with its issuing chain) is committed;
+`tp longtail candidates` rebuilds it.
+
+Daily scan, paper book and receipts (`--dry-run` prints without saving or
+sending):
+
+```bash
+./target/release/tp longtail live --dry-run
+./target/release/tp longtail live           # saves receipts in data/live/
+```
+
+Receipts on devnet (devnet SOL is free: `solana airdrop 2 --url devnet`):
+
+```bash
+./target/release/tp longtail chain init --program <PROGRAM_ID>   # once, after deploying
+./target/release/tp longtail chain sync       # records the receipts devnet does not have
+./target/release/tp longtail chain verify 1   # recomputes receipt 1 and compares with devnet
+```
+
+Deploying your own copy of the program is described under "Receipts on
+Solana devnet" below. The wallet is the Solana CLI keypair
+(`SOLANA_KEYPAIR`, or `~/.config/solana/id.json`); the RPC is
+`SOLANA_RPC_URL`, else the Solana CLI config, else the public devnet RPC.
+
+The page:
+
+```bash
+cd web && cp .env.example .env.local && npm ci && npm run dev
+# open http://localhost:3000/longtail
+```
+
+Locally the page reads a file in `web/.data/`; set `DASHBOARD_URL`
+(`http://localhost:3000`) and `DASHBOARD_TOKEN` (the same value as
+`INGEST_TOKEN` in `web/.env.local`) in `.env`, and `tp longtail live`
+publishes to it. Tests: `cargo test --workspace` and `cd web && npm test`.
+
+### Security
+
+- No secret is committed: `.env` and `web/.env.local` are ignored, and the
+  `.env.example` files hold no values.
+- The page is read-only and public; the rest of the dashboard needs a login.
+  The ingest endpoint takes only a bearer token, checks every field with
+  zod, refuses a snapshot without the CoinGecko attribution, and accepts
+  logos only from CoinGecko's image hosts. The Content Security Policy
+  allows scripts from the site only (with a nonce), images from the site
+  and CoinGecko's image hosts, and network calls to the site and Solana
+  devnet.
+- The devnet client checks the genesis hash before signing anything.
+
+---
+
+The sections below describe the whole tool, including the parts built
+before the hackathon.
+
 ## What runs every day
 
 Two scripts run on the Windows computer through WSL, started by the Windows
@@ -175,17 +388,17 @@ or "PERDEU".
 ## Long tail (Solana tokens, CoinGecko)
 
 Work for the Long Tail hackathon (CoinGecko x Superteam): the same
-"tested before it alerts" engine, pointed at Solana tokens. Data by
-CoinGecko API.
+"tested before it alerts" engine, pointed at Solana tokens. Data provided by
+CoinGecko.
 
     tp longtail ping         # checks COINGECKO_API_KEY
     tp longtail candidates   # config/longtail_candidates.csv
     tp longtail coins        # daily coin history, for the studies
-        tp longtail monthly      # data/coingecko/longtail_monthly_universe.csv
-        tp longtail study        # Stormer setups (buys) on that universe
+    tp longtail monthly      # data/coingecko/longtail_monthly_universe.csv
+    tp longtail study        # Stormer setups (buys) on that universe
     tp longtail capitulation # capitulation candles on that universe
-        tp longtail support      # support plans on that universe
-        tp longtail live --notify   # daily scan, paper book and receipt chain
+    tp longtail support      # support plans on that universe
+    tp longtail live --notify   # daily scan, paper book and receipt chain
     tp longtail chain sync      # the receipts to Solana devnet
     tp longtail chain verify 3  # recompute receipt 3 and compare with devnet
     tp longtail fetch        # candles of each token's largest pool today (live)
@@ -195,7 +408,7 @@ CoinGecko API.
   `config/longtail_exclusions.txt`. That file takes coin ids and whole
   categories (`category:stablecoins`); every page of an excluded category is
   read, and a category that does not exist on CoinGecko is reported, not
-    ignored. Each candidate also gets the chain it was issued on; only coins
+  ignored. Each candidate also gets the chain it was issued on; only coins
   issued on Solana are studied, so bridged copies of coins from other chains
   (AAVE, ENA and so on) stay out. For an alive coin the chain is CoinGecko's
   `asset_platform_id` (`/coins/{id}`); a rerun asks only for the chains it
@@ -310,7 +523,7 @@ CoinGecko API.
   shows public data only: the receipts (text, hash and devnet account), the
   lines of the latest daily scan, the closed trades of the paper book
   "cauda", the latest trades of the setup in the scanned history and what
-  was tested, with "Data by CoinGecko API" at the top and the bottom. Every
+  was tested, with "Data provided by CoinGecko" at the top and the bottom. Every
   `tp longtail live` run (not `--dry-run`) saves
   `data/live/dashboard_longtail.json` and publishes it as kind `longtail`
   on `/api/ingest` (no events, a fixed attribution, hashes and keys checked

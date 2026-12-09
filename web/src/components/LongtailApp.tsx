@@ -8,7 +8,7 @@ import { chainChecks, fields, localChecks, short, type Check } from "@/lib/recei
 // items in violet. The receipt chain strip at the top is the page's one
 // strong element: each block is a receipt, linked to the one before it.
 
-const COINGECKO_API = "https://www.coingecko.com/en/api";
+const COINGECKO = "https://www.coingecko.com";
 const explorer = (address: string) => `https://explorer.solana.com/address/${address}?cluster=devnet`;
 const coinPage = (id: string) => `https://www.coingecko.com/en/coins/${encodeURIComponent(id)}`;
 
@@ -575,7 +575,7 @@ function ScanPanel({ data, names }: { data: Longtail; names: Map<string, TokenIn
           Show all {shown.length} tokens
         </button>
       ) : null}
-      <p className="mt-2 text-sm font-semibold">Token names and prices: Data by CoinGecko API. Each name opens its CoinGecko page.</p>
+      <p className="mt-2 text-sm font-semibold">Token names, logos and prices: data provided by CoinGecko. Each name opens its CoinGecko page.</p>
     </div>
   );
 }
@@ -685,7 +685,7 @@ function Bars({ title, trades, setup, base }: { title: string; trades: number; s
 
 function MethodPanel() {
   const rules = [
-    "Wins in both periods: before October 2024 with at least 30 trades and a clear statistical edge, and after it with at least 10 trades and a positive average.",
+    "Wins in both periods: until October 2024 with at least 30 trades and a clear statistical edge, and from November 2024 with at least 10 trades and a positive average.",
     "Beats the base in both periods: buying on any day with the same stop and target.",
     "Stays positive without its three best tokens.",
     "Stays positive with twice the trading cost.",
@@ -697,11 +697,11 @@ function MethodPanel() {
         39 rules were tested on the full CoinGecko daily history of Solana-issued tokens, dead tokens included: 24 trend and gap setups, 6 capitulation rules and 9 support plans. Each month only uses the tokens that were among the most traded in the 30 days before it, so no rule could see the future. Bad prints and gaps in the data were removed first, and costs were set by each token&apos;s daily volume.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
-        <Bars title="Before October 2024" trades={61} setup={0.53} base={0.06} />
-        <Bars title="October 2024 onwards" trades={16} setup={0.15} base={-0.08} />
+        <Bars title="Until October 2024" trades={61} setup={0.53} base={0.06} />
+        <Bars title="November 2024 onwards" trades={16} setup={0.15} base={-0.08} />
       </div>
       <p className="max-w-[70ch] font-semibold leading-relaxed">
-        One rule passed: the daily gap buy with the trend. The later period has only 16 trades, so the evidence is still weak; the paper book and its receipts are how it is being followed from here. The other 38 rules did not pass and never send alerts.
+        One rule passed: the daily gap buy with the trend. The period from November 2024 has only 16 trades, so the evidence is still weak; the paper book and its receipts are how it is being followed from here. The other 38 rules did not pass and never send alerts.
       </p>
       <div className="rounded-lg border-2 border-ink p-4">
         <p className="text-lg font-bold">A rule has to meet all of these to pass</p>
@@ -861,8 +861,8 @@ export function LongtailApp({ data }: { data: Longtail }) {
 
 export function Attribution() {
   return (
-    <a href={COINGECKO_API} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap rounded-md border-2 border-ink px-2 py-1 text-xs font-bold hover:bg-panel md:px-2.5 md:text-sm">
-      Data by CoinGecko API
+    <a href={COINGECKO} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap rounded-md border-2 border-ink px-2 py-1 text-xs font-bold hover:bg-panel md:px-2.5 md:text-sm">
+      Data provided by CoinGecko
     </a>
   );
 }

@@ -628,7 +628,12 @@ pub async fn cmd_longtail_live(
             if i > 0 {
                 tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
             }
-            send_telegram(token, chat, &format!("{text}\n\n{ATTRIBUTION}.")).await?;
+            send_telegram(
+                token,
+                chat,
+                &format!("{text}\n\n{ATTRIBUTION}: https://www.coingecko.com"),
+            )
+            .await?;
         }
         println!(
             "telegram: {} avisos da cauda longa enviados",

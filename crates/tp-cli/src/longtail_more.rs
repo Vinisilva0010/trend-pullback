@@ -27,7 +27,7 @@ fn summary(good: &[String], what: &str) {
     for g in good {
         println!(" {g}");
     }
-    println!("Data by CoinGecko API.");
+    println!("{}.", tp_data::coingecko::ATTRIBUTION);
 }
 
 /// Runs the capitulation candles on the long tail and prints them.

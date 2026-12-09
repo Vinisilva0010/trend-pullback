@@ -763,7 +763,7 @@ pub fn cmd_longtail_study(data_dir: &Path, candidates_path: &Path) -> CliResult 
             println!(" {c}");
         }
     }
-    println!("Data by CoinGecko API.");
+    println!("{}.", tp_data::coingecko::ATTRIBUTION);
     Ok(std::process::ExitCode::SUCCESS)
 }
 

@@ -278,7 +278,7 @@ mod tests {
             tokens: &tokens,
         })
         .unwrap();
-        assert_eq!(v["attribution"], "Data by CoinGecko API");
+        assert_eq!(v["attribution"], "Data provided by CoinGecko");
         assert_eq!(v["receipts"][0]["kind"], "scan");
         assert_eq!(v["receipts"][0]["hash"], r.hash.as_str());
         assert_eq!(
