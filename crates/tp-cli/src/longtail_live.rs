@@ -37,8 +37,8 @@ use tp_data::solana::explorer_address;
 use super::CliResult;
 use super::longtail_study::{Cleaning, clean_runs, cost_for_volume, load_setting};
 use crate::smc_live::{self, Books, TradeRow};
-use crate::{dashboard, longtail_publish};
 use crate::stormer_live::{Chart, Follow, Pick, Role, StageAlert, key, stage_alerts_with};
+use crate::{dashboard, longtail_publish};
 
 /// Paper book of the long tail.
 pub const BOOK: &str = "cauda";
@@ -657,6 +657,10 @@ pub async fn cmd_longtail_live(
         .filter(|t| t.tf == BOOK)
         .cloned()
         .collect();
+    let tokens: Vec<(String, String)> = coins
+        .iter()
+        .map(|c| (c.id.clone(), c.name.clone()))
+        .collect();
     let data = longtail_publish::snapshot(&longtail_publish::Input {
         now_ms,
         month: &month.to_string(),
@@ -667,6 +671,7 @@ pub async fn cmd_longtail_live(
         book_start_ms: books.starts.get(BOOK).copied(),
         trades: &book_trades,
         recent: &latest,
+        tokens: &tokens,
     })?;
     dashboard::save_and_publish(
         &live_dir,

@@ -47,6 +47,8 @@ pub struct Input<'a> {
     pub trades: &'a [TradeRow],
     /// (entry day close, coin name, R when closed), newest first.
     pub recent: &'a [(i64, String, Option<f64>)],
+    /// (CoinGecko id, "SYMBOL (Name)") of the scanned coins.
+    pub tokens: &'a [(String, String)],
 }
 
 fn clamp(text: &str) -> String {
@@ -128,6 +130,12 @@ pub fn snapshot(input: &Input<'_>) -> Result<Value, SolanaError> {
         .take(MAX_RECENT)
         .map(|(ms, name, r)| json!({ "entry_ms": ms, "coin": clamp(name), "r": r }))
         .collect();
+    let tokens: Vec<Value> = input
+        .tokens
+        .iter()
+        .take(MAX_LINES)
+        .map(|(id, name)| json!({ "id": clamp(id), "name": clamp(name) }))
+        .collect();
     Ok(json!({
         "version": 1,
         "generated_ms": input.now_ms,
@@ -138,6 +146,7 @@ pub fn snapshot(input: &Input<'_>) -> Result<Value, SolanaError> {
         "scan": scan,
         "book": { "start_ms": input.book_start_ms, "trades": trades },
         "recent": recent,
+        "tokens": tokens,
     }))
 }
 
@@ -184,6 +193,7 @@ mod tests {
         let long = "X".repeat(500);
         let trades = vec![row(&long)];
         let recent = vec![(5, "BONK (Bonk)".to_owned(), None)];
+        let tokens = vec![("a".to_owned(), "A (Alpha)".to_owned())];
         let v = snapshot(&Input {
             now_ms: 10,
             month: "2026-12",
@@ -194,6 +204,7 @@ mod tests {
             book_start_ms: Some(0),
             trades: &trades,
             recent: &recent,
+            tokens: &tokens,
         })
         .unwrap();
         assert_eq!(v["attribution"], "Data by CoinGecko API");
@@ -203,10 +214,17 @@ mod tests {
             v["receipts"][0]["address"],
             cfg.receipt(1).unwrap().to_string().as_str()
         );
-        assert_eq!(v["onchain"]["book"], cfg.book().unwrap().to_string().as_str());
+        assert_eq!(
+            v["onchain"]["book"],
+            cfg.book().unwrap().to_string().as_str()
+        );
         assert_eq!(v["scan"]["lines"][0], lines[0].as_str());
-        assert_eq!(v["book"]["trades"][0]["asset"].as_str().unwrap().len(), MAX_TEXT);
+        assert_eq!(
+            v["book"]["trades"][0]["asset"].as_str().unwrap().len(),
+            MAX_TEXT
+        );
         assert!(v["recent"][0]["r"].is_null());
+        assert_eq!(v["tokens"][0]["name"], "A (Alpha)");
         // Nothing secret-looking: only public keys and hashes.
         let text = v.to_string();
         assert!(!text.contains("http"));
@@ -224,6 +242,7 @@ mod tests {
             book_start_ms: None,
             trades: &[],
             recent: &[],
+            tokens: &[],
         })
         .unwrap();
         assert!(v["onchain"].is_null());

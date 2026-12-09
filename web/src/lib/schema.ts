@@ -345,6 +345,8 @@ export const LongtailSchema = z.object({
       .max(2000),
   }),
   recent: z.array(z.object({ entry_ms: ms, coin: z.string().max(120), r: num.nullable() })).max(30),
+  /** CoinGecko id and "SYMBOL (Name)" of the scanned tokens. */
+  tokens: z.array(z.object({ id: z.string().max(120), name: z.string().max(120) })).max(200).default([]),
 });
 
 export const IngestSchema = z.discriminatedUnion("kind", [

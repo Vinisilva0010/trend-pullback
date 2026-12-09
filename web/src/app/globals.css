@@ -13,6 +13,11 @@
   --color-down-soft: #fde8eb;
   --color-accent: #f0b90b;
   --color-accent-soft: #fff6d6;
+  /* Long Tail page: on-chain items (receipts, devnet links). */
+  --color-chain: #4327d9;
+  --color-chain-soft: #efecfe;
+  --font-plex: "IBM Plex Sans", system-ui, sans-serif;
+  --font-plexmono: "IBM Plex Mono", ui-monospace, monospace;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
