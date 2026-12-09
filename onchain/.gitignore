@@ -2,3 +2,4 @@
 /.anchor
 /node_modules
 /test-ledger
+.tools/

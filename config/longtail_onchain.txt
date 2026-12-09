@@ -1,0 +1,3 @@
+# Receipt program on Solana devnet (public keys only).
+program=GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq
+authority=7aSDp11gPbCCew7yMSQKuBLr6pcKfgwRPtp2QgAE89f3

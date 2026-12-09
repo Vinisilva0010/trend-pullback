@@ -11,7 +11,7 @@
 
 use anchor_lang::prelude::*;
 
-declare_id!("11111111111111111111111111111111");
+declare_id!("GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq");
 
 /// Receipt kinds.
 pub const KIND_SIGNAL: u8 = 0;
