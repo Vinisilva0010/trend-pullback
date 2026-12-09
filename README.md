@@ -306,6 +306,22 @@ CoinGecko API.
   Devnet SOL is free (`solana airdrop 2 --url devnet` or
   https://faucet.solana.com). `config/longtail_onchain.txt` holds only
   public keys.
+- **Public page:** `/longtail` on the dashboard is open without login and
+  shows public data only: the receipts (text, hash and devnet account), the
+  lines of the latest daily scan, the closed trades of the paper book
+  "cauda", the latest trades of the setup in the scanned history and what
+  was tested, with "Data by CoinGecko API" at the top and the bottom. Every
+  `tp longtail live` run (not `--dry-run`) saves
+  `data/live/dashboard_longtail.json` and publishes it as kind `longtail`
+  on `/api/ingest` (no events, a fixed attribution, hashes and keys checked
+  by zod). "Check this receipt" recomputes the SHA-256 of the receipt text,
+  the link to the receipt before it and, for a scan, the Merkle root of the
+  published lines, then reads the receipt account from
+  `https://api.devnet.solana.com` (the only Solana host the page's Content
+  Security Policy allows) and compares its owner, book, number, previous
+  hash, hash and kind. The browser does all of this itself, so the check
+  does not depend on the dashboard server. No API key or RPC URL goes into
+  the page.
 - **Data cleaning in the study:** CoinGecko's history of small coins has
   holes (days with no candle, up to almost three years) and bad prints (a
   close a million times off for one day, a high thousands of times above

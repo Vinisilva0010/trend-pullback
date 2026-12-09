@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { DailySchema, EventSchema, LiveSchema, MarketsSchema, type Daily, type Live, type Markets } from "./schema";
+import { DailySchema, EventSchema, LiveSchema, LongtailSchema, MarketsSchema, type Daily, type Live, type Longtail, type Markets } from "./schema";
 import { KEYS, store } from "./store";
 
 async function read<T>(key: string, parse: (v: unknown) => T): Promise<T | null> {
@@ -30,4 +30,9 @@ export function getMarkets(): Promise<Markets | null> {
 
 export function getDaily(): Promise<Daily | null> {
   return read(KEYS.daily, (v) => DailySchema.parse(v));
+}
+
+/** Public data only: the Long Tail page is open without login. */
+export function getLongtail(): Promise<Longtail | null> {
+  return read(KEYS.longtail, (v) => LongtailSchema.parse(v));
 }

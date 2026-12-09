@@ -495,4 +495,14 @@ mod tests {
             assert!(next(None, &f).is_err(), "{bad:?}");
         }
     }
+
+    #[test]
+    fn the_merkle_root_matches_the_web_verifier() {
+        // The same vector is in web/src/lib/receiptCheck.test.ts.
+        let lines: Vec<String> = ["a", "b", "c"].iter().map(|s| (*s).to_owned()).collect();
+        assert_eq!(
+            merkle_root(&lines),
+            "36642e73c2540ab121e3a6bf9545b0a24982cd830eb13d3cd19de3ce6c021ec1"
+        );
+    }
 }

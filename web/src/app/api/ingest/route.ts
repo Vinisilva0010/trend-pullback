@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid data", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   }
   const { kind, data, new_events } = parsed.data;
-  const key = kind === "live" ? KEYS.live : kind === "daily" ? KEYS.daily : KEYS.markets;
+  const key = kind === "live" ? KEYS.live : kind === "daily" ? KEYS.daily : kind === "longtail" ? KEYS.longtail : KEYS.markets;
   const s = store();
   await s.set(key, JSON.stringify(data));
   if (parsed.data.kind === "live") {

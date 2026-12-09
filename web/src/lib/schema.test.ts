@@ -33,3 +33,42 @@ describe("ingest schema", () => {
     expect(MoodSchema.safeParse({ cripto: side, acoes: { ...side, items: [{ ...item, link: "javascript:alert(1)" }] } }).success).toBe(false);
   });
 });
+
+describe("long tail schema", () => {
+  const sample = {
+    version: 1,
+    generated_ms: 10,
+    attribution: "Data by CoinGecko API",
+    month: "2026-12",
+    onchain: {
+      program: "GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq",
+      authority: "7aSDp11gPbCCew7yMSQKuBLr6pcKfgwRPtp2QgAE89f3",
+      book: "96FXNz53TAzz5WKaJkYVsQimnMuqN9pU5yYJGu4KeEHW",
+    },
+    receipts: [
+      {
+        n: 1,
+        kind: "scan",
+        hash: "6932d4dc6f1b018e563e374aacaf9e575fddda9cf5b86cb0e2e4bd2de2e6b62e",
+        prev: "0".repeat(64),
+        preimage: "tp-longtail-scan-v1|n=1|prev=0|day=2026-12-08|coins=85|root=1|rules=a",
+        address: "BrM45ck9K5TnRAmmdRpYCUEn2KcrD68fEZTAqKLahKq1",
+      },
+    ],
+    scan: { day: "2026-12-08", lines: ["coin=bonk|last_day=2026-12-08|close=0.00001|signal=none"] },
+    book: { start_ms: 0, trades: [{ asset: "X", fill_ms: 1, exit_ms: 2, entry: 1, stop: 0.9, exit: 1.2, r: 2, status: "alvo" }] },
+    recent: [{ entry_ms: 5, coin: "BONK (Bonk)", r: null }],
+  };
+
+  it("accepts the snapshot the Rust tool writes", () => {
+    expect(IngestSchema.safeParse({ kind: "longtail", data: sample, new_events: [] }).success).toBe(true);
+  });
+
+  it("refuses a missing attribution, a bad hash or any event", () => {
+    expect(IngestSchema.safeParse({ kind: "longtail", data: { ...sample, attribution: "x" }, new_events: [] }).success).toBe(false);
+    const bad = { ...sample, receipts: [{ ...sample.receipts[0], hash: "zz" }] };
+    expect(IngestSchema.safeParse({ kind: "longtail", data: bad, new_events: [] }).success).toBe(false);
+    const event = { id: "a", ms: 1, asset: "BTC", kind: "smc", title: "t", text: "t", notify: true };
+    expect(IngestSchema.safeParse({ kind: "longtail", data: sample, new_events: [event] }).success).toBe(false);
+  });
+});

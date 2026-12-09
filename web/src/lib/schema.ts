@@ -300,10 +300,58 @@ export const MarketsSchema = z.object({
   ipos: IposSchema.nullable().default(null),
 });
 
+const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
+const base58 = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+
+/** One receipt of the long-tail hash chain, with its account on Solana devnet. */
+export const LongtailReceiptSchema = z.object({
+  n: z.number().int().positive(),
+  kind: z.enum(["signal", "exit", "scan"]),
+  hash: hex64,
+  prev: hex64,
+  preimage: z.string().min(1).max(600),
+  address: base58.nullable(),
+});
+
+/** The public Long Tail page: receipts, the latest scan, the paper book. */
+export const LongtailSchema = z.object({
+  version: z.literal(1),
+  generated_ms: ms,
+  attribution: z.literal("Data by CoinGecko API"),
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  onchain: z.object({ program: base58, authority: base58, book: base58 }).nullable(),
+  receipts: z.array(LongtailReceiptSchema).max(3000),
+  scan: z
+    .object({
+      day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      lines: z.array(z.string().max(300)).max(200),
+    })
+    .nullable(),
+  book: z.object({
+    start_ms: ms.nullable(),
+    trades: z
+      .array(
+        z.object({
+          asset: z.string().max(120),
+          fill_ms: ms,
+          exit_ms: ms,
+          entry: num,
+          stop: num,
+          exit: num,
+          r: num,
+          status: z.string().max(120),
+        }),
+      )
+      .max(2000),
+  }),
+  recent: z.array(z.object({ entry_ms: ms, coin: z.string().max(120), r: num.nullable() })).max(30),
+});
+
 export const IngestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("live"), data: LiveSchema, new_events: z.array(EventSchema).max(200) }),
   z.object({ kind: z.literal("daily"), data: DailySchema, new_events: z.array(EventSchema).max(200) }),
   z.object({ kind: z.literal("markets"), data: MarketsSchema, new_events: z.array(EventSchema).max(200) }),
+  z.object({ kind: z.literal("longtail"), data: LongtailSchema, new_events: z.array(EventSchema).max(0) }),
 ]);
 
 export type AppEvent = z.infer<typeof EventSchema>;
@@ -323,4 +371,6 @@ export type Ipos = z.infer<typeof IposSchema>;
 export type Book = z.infer<typeof BookSchema>;
 export type Live = z.infer<typeof LiveSchema>;
 export type Daily = z.infer<typeof DailySchema>;
+export type Longtail = z.infer<typeof LongtailSchema>;
+export type LongtailReceipt = z.infer<typeof LongtailReceiptSchema>;
 export type DailyAsset = Daily["assets"][number];

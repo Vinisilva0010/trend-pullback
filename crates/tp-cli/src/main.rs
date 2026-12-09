@@ -73,6 +73,7 @@ mod longtail;
 mod longtail_chain;
 mod longtail_live;
 mod longtail_more;
+mod longtail_publish;
 mod longtail_study;
 mod markets;
 mod mood;

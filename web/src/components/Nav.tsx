@@ -21,6 +21,7 @@ const MORE: Item[] = [
   { href: "/placar", label: "Placar" },
   { href: "/meus-trades", label: "Meus trades" },
   { href: "/relatorio", label: "Relatório do dia" },
+  { href: "/longtail", label: "Cauda longa (pública)" },
 ];
 const DESKTOP: Item[] = [MAIN[0]!, MAIN[1]!, MAIN[2]!, ...MORE, MAIN[3]!];
 

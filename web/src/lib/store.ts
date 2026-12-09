@@ -113,6 +113,7 @@ export const KEYS = {
   live: "tp:live",
   daily: "tp:daily",
   markets: "tp:markets",
+  longtail: "tp:longtail",
   subscriptions: "tp:push:subs",
   // Small copies for the cloud watch, so it never reads the big snapshots.
   liveMs: "tp:live:ms",

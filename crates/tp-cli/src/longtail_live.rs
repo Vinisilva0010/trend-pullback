@@ -37,6 +37,7 @@ use tp_data::solana::explorer_address;
 use super::CliResult;
 use super::longtail_study::{Cleaning, clean_runs, cost_for_volume, load_setting};
 use crate::smc_live::{self, Books, TradeRow};
+use crate::{dashboard, longtail_publish};
 use crate::stormer_live::{Chart, Follow, Pick, Role, StageAlert, key, stage_alerts_with};
 
 /// Paper book of the long tail.
@@ -638,8 +639,43 @@ pub async fn cmd_longtail_live(
     });
     smc_live::save(&live_dir, &books, "", &trades)?;
     append(&sent_path, &found.keys, None)?;
-    let lines: Vec<String> = found.receipts.iter().map(Receipt::csv).collect();
-    append(&receipts_path, &lines, Some(receipt::HEADER))?;
+    let receipt_lines: Vec<String> = found.receipts.iter().map(Receipt::csv).collect();
+    append(&receipts_path, &receipt_lines, Some(receipt::HEADER))?;
+    // The public Long Tail page: the whole chain, the day's scan lines as
+    // saved, the book's closed trades and the latest trades of the setup.
+    let full: Vec<Receipt> = chain.iter().chain(&found.receipts).cloned().collect();
+    let saved_scan = live_dir
+        .join(super::longtail_chain::SCANS_DIR)
+        .join(format!("{scan_day}.txt"));
+    let scan_lines: Vec<String> = std::fs::read_to_string(&saved_scan)
+        .map(|t| t.lines().map(str::to_owned).collect())
+        .unwrap_or(lines);
+    // The run already added its closed trades to the book.
+    let book_trades: Vec<TradeRow> = books
+        .trades
+        .iter()
+        .filter(|t| t.tf == BOOK)
+        .cloned()
+        .collect();
+    let data = longtail_publish::snapshot(&longtail_publish::Input {
+        now_ms,
+        month: &month.to_string(),
+        onchain: onchain.as_ref(),
+        chain: &full,
+        scan_day: &scan_day,
+        scan_lines: &scan_lines,
+        book_start_ms: books.starts.get(BOOK).copied(),
+        trades: &book_trades,
+        recent: &latest,
+    })?;
+    dashboard::save_and_publish(
+        &live_dir,
+        longtail_publish::FILE,
+        longtail_publish::KIND,
+        &data,
+        &[],
+    )
+    .await?;
     Ok(ExitCode::SUCCESS)
 }
 

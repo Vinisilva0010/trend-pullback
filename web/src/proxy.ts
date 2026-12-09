@@ -6,7 +6,9 @@ import { env } from "@/lib/env";
 // and a redirect to /login without a valid session. API routes check the
 // session (or the ingest token) themselves.
 
-const PUBLIC_PAGES = new Set(["/login"]);
+// "/longtail" is the public hackathon page: it shows public data only
+// (receipts, scan lines, paper trades) and has no write endpoint.
+const PUBLIC_PAGES = new Set(["/login", "/longtail"]);
 
 function csp(nonce: string, dev: boolean): string {
   return [
@@ -16,7 +18,8 @@ function csp(nonce: string, dev: boolean): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    "connect-src 'self' https://data-api.binance.vision wss://data-stream.binance.vision",
+    // Solana devnet: the Long Tail page reads the receipt accounts itself.
+    "connect-src 'self' https://data-api.binance.vision wss://data-stream.binance.vision https://api.devnet.solana.com",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
