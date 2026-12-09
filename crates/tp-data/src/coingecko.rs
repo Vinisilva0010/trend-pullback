@@ -155,6 +155,23 @@ pub struct MarketCoin {
     pub rank: Option<u32>,
     pub market_cap: Option<f64>,
     pub volume_24h: Option<f64>,
+    /// Logo URL on CoinGecko's image hosts.
+    pub image: Option<String>,
+    /// Price change over 24 hours, in percent.
+    pub change_24h: Option<f64>,
+}
+
+/// A logo URL from CoinGecko's image hosts, short and free of quotes and
+/// spaces; anything else is dropped.
+#[must_use]
+pub fn clean_image(url: &str) -> Option<String> {
+    let ok = (url.starts_with("https://coin-images.coingecko.com/")
+        || url.starts_with("https://assets.coingecko.com/"))
+        && url.len() <= 300
+        && url
+            .bytes()
+            .all(|b| b.is_ascii_graphic() && !matches!(b, b'"' | b'\'' | b'<' | b'>' | b'\\'));
+    ok.then(|| url.to_owned())
 }
 
 /// Active (still traded) or inactive (delisted from CoinGecko) coins.
@@ -294,6 +311,12 @@ pub fn parse_markets(text: &str) -> Result<Vec<MarketCoin>, CoinGeckoError> {
                     .and_then(|r| u32::try_from(r).ok()),
                 market_cap: number(c.get("market_cap")).filter(|x| *x > 0.0),
                 volume_24h: number(c.get("total_volume")),
+                image: c.get("image").and_then(Value::as_str).and_then(clean_image),
+                // A change can be negative, unlike prices and volumes.
+                change_24h: c
+                    .get("price_change_percentage_24h")
+                    .and_then(Value::as_f64)
+                    .filter(|x| x.is_finite()),
             })
         })
         .collect())
@@ -575,6 +598,29 @@ impl Client {
         Ok(out)
     }
 
+    /// `/coins/markets` for the given coin ids (logos and 24-hour change),
+    /// 100 ids a call.
+    ///
+    /// # Errors
+    ///
+    /// A request or format error; an invalid id is refused.
+    pub async fn markets_by_ids(&self, ids: &[String]) -> Result<Vec<MarketCoin>, CoinGeckoError> {
+        if let Some(bad) = ids.iter().find(|id| !is_valid_id(id)) {
+            return Err(CoinGeckoError::Format(format!("invalid coin id {bad:?}")));
+        }
+        let mut out = Vec::new();
+        for chunk in ids.chunks(100) {
+            let text = self
+                .get_text(&format!(
+                    "/coins/markets?vs_currency=usd&ids={}&per_page={MARKETS_PER_PAGE}&page=1",
+                    chunk.join(",")
+                ))
+                .await?;
+            out.extend(parse_markets(&text)?);
+        }
+        Ok(out)
+    }
+
     /// One page of daily candles of a token (its most liquid pool), in USD,
     /// ending before `before_s` (Unix seconds) when given.
     ///
@@ -828,8 +874,8 @@ mod tests {
     #[test]
     fn markets_page_is_read() {
         let text = r#"[
-            {"id":"bonk","symbol":"bonk","name":"Bonk","market_cap_rank":60,"market_cap":1500000000.5,"total_volume":90000000},
-            {"id":"tiny","symbol":"tny","name":"Tiny","market_cap_rank":null,"market_cap":0,"total_volume":null},
+            {"id":"bonk","symbol":"bonk","name":"Bonk","market_cap_rank":60,"market_cap":1500000000.5,"total_volume":90000000,"image":"https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587","price_change_percentage_24h":-3.25},
+            {"id":"tiny","symbol":"tny","name":"Tiny","market_cap_rank":null,"market_cap":0,"total_volume":null,"image":"https://evil.example/x.png"},
             {"id":"BAD ID","symbol":"x","name":"x"}
         ]"#;
         let coins = parse_markets(text).unwrap();
@@ -838,6 +884,19 @@ mod tests {
         assert_eq!(coins[0].market_cap, Some(1_500_000_000.5));
         assert_eq!(coins[1].market_cap, None);
         assert_eq!(coins[1].volume_24h, None);
+        assert_eq!(coins[0].change_24h, Some(-3.25));
+        assert!(
+            coins[0]
+                .image
+                .as_deref()
+                .unwrap()
+                .starts_with("https://coin-images.coingecko.com/")
+        );
+        assert_eq!(coins[1].image, None);
+        assert_eq!(
+            clean_image("https://assets.coingecko.com/a\"onerror=x"),
+            None
+        );
     }
 
     #[test]

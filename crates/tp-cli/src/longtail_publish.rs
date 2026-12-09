@@ -8,8 +8,11 @@
 //! or wallet secret goes in. The page recomputes every hash in the browser
 //! and reads the receipt accounts straight from Solana devnet.
 
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
 use serde_json::{Value, json};
-use tp_data::coingecko::ATTRIBUTION;
+use tp_data::coingecko::{ATTRIBUTION, MarketCoin, clean_image, is_valid_id};
 use tp_data::onchain::Config;
 use tp_data::receipt::{Kind, Receipt};
 use tp_data::solana::SolanaError;
@@ -18,6 +21,8 @@ use crate::smc_live::TradeRow;
 
 /// File of the snapshot in `data/live`.
 pub const FILE: &str = "dashboard_longtail.json";
+/// Logos and 24-hour change of the universe coins (in `data/live`).
+pub const TOKENS_FILE: &str = "longtail_tokens.csv";
 /// Kind of the snapshot on `/api/ingest`.
 pub const KIND: &str = "longtail";
 /// The newest receipts kept in the snapshot.
@@ -30,6 +35,60 @@ const MAX_RECENT: usize = 30;
 const MAX_LINES: usize = 200;
 /// Longest text field, in characters.
 const MAX_TEXT: usize = 120;
+
+/// A scanned token as the page shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Token {
+    pub id: String,
+    /// "SYMBOL (Name)".
+    pub name: String,
+    pub image: Option<String>,
+    pub change_24h: Option<f64>,
+}
+
+/// `id,image,change_24h` lines of [`TOKENS_FILE`].
+#[must_use]
+pub fn tokens_csv(markets: &[MarketCoin]) -> String {
+    let mut out = String::from("id,image,change_24h\n");
+    for m in markets {
+        let change = m
+            .change_24h
+            .filter(|c| c.is_finite())
+            .map(|c| format!("{c:.4}"))
+            .unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "{},{},{change}",
+            m.id,
+            m.image.as_deref().unwrap_or("")
+        );
+    }
+    out
+}
+
+/// Reads [`TOKENS_FILE`]: coin id to (logo, 24-hour change). Bad lines are
+/// skipped.
+#[must_use]
+pub fn parse_tokens_csv(text: &str) -> BTreeMap<String, (Option<String>, Option<f64>)> {
+    text.lines()
+        .skip(1)
+        .filter_map(|l| {
+            let mut parts = l.split(',');
+            let id = parts.next()?;
+            let image = parts.next()?;
+            let change = parts.next()?;
+            is_valid_id(id).then(|| {
+                (
+                    id.to_owned(),
+                    (
+                        clean_image(image),
+                        change.parse::<f64>().ok().filter(|c| c.is_finite()),
+                    ),
+                )
+            })
+        })
+        .collect()
+}
 
 /// Everything the page shows.
 pub struct Input<'a> {
@@ -47,8 +106,8 @@ pub struct Input<'a> {
     pub trades: &'a [TradeRow],
     /// (entry day close, coin name, R when closed), newest first.
     pub recent: &'a [(i64, String, Option<f64>)],
-    /// (CoinGecko id, "SYMBOL (Name)") of the scanned coins.
-    pub tokens: &'a [(String, String)],
+    /// The scanned coins.
+    pub tokens: &'a [Token],
 }
 
 fn clamp(text: &str) -> String {
@@ -134,7 +193,14 @@ pub fn snapshot(input: &Input<'_>) -> Result<Value, SolanaError> {
         .tokens
         .iter()
         .take(MAX_LINES)
-        .map(|(id, name)| json!({ "id": clamp(id), "name": clamp(name) }))
+        .map(|t| {
+            json!({
+                "id": clamp(&t.id),
+                "name": clamp(&t.name),
+                "image": t.image,
+                "change_24h": t.change_24h,
+            })
+        })
         .collect();
     Ok(json!({
         "version": 1,
@@ -193,7 +259,12 @@ mod tests {
         let long = "X".repeat(500);
         let trades = vec![row(&long)];
         let recent = vec![(5, "BONK (Bonk)".to_owned(), None)];
-        let tokens = vec![("a".to_owned(), "A (Alpha)".to_owned())];
+        let tokens = vec![Token {
+            id: "a".to_owned(),
+            name: "A (Alpha)".to_owned(),
+            image: None,
+            change_24h: Some(1.5),
+        }];
         let v = snapshot(&Input {
             now_ms: 10,
             month: "2026-12",
@@ -225,6 +296,7 @@ mod tests {
         );
         assert!(v["recent"][0]["r"].is_null());
         assert_eq!(v["tokens"][0]["name"], "A (Alpha)");
+        assert_eq!(v["tokens"][0]["change_24h"], 1.5);
         // Nothing secret-looking: only public keys and hashes.
         let text = v.to_string();
         assert!(!text.contains("http"));
@@ -248,5 +320,28 @@ mod tests {
         assert!(v["onchain"].is_null());
         assert!(v["scan"].is_null());
         assert_eq!(v["receipts"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn the_tokens_file_keeps_logos_and_changes() {
+        let m = MarketCoin {
+            id: "bonk".to_owned(),
+            symbol: "bonk".to_owned(),
+            name: "Bonk".to_owned(),
+            rank: None,
+            market_cap: None,
+            volume_24h: None,
+            image: Some("https://coin-images.coingecko.com/coins/images/1/large/b.png".to_owned()),
+            change_24h: Some(-2.5),
+        };
+        let back = parse_tokens_csv(&tokens_csv(&[m]));
+        let (image, change) = back.get("bonk").unwrap();
+        assert!(image.as_deref().unwrap().ends_with("b.png"));
+        assert_eq!(*change, Some(-2.5));
+        let bad = parse_tokens_csv(
+            "id,image,change_24h\nBAD,https://x.y/z,1\nok,https://evil.test/a.png,abc\n",
+        );
+        assert_eq!(bad.len(), 1);
+        assert_eq!(bad.get("ok").unwrap(), &(None, None));
     }
 }

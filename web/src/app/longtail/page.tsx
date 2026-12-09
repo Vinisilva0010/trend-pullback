@@ -43,18 +43,26 @@ export default async function LongtailPage() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 pb-16">
+      <div className="relative">
+        <div className="lt-aurora" style={{ height: 720 }} aria-hidden>
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="lt-dots" style={{ height: 720 }} aria-hidden />
+      <main className="relative mx-auto max-w-6xl px-4 pb-16">
         {data ? (
           <>
-            <p className="mt-4 text-sm font-semibold">
+            <LongtailApp data={data} />
+            <p className="mt-10 text-sm font-semibold">
               Updated {utc(data.generated_ms)}, universe of {data.month}.
             </p>
-            <LongtailApp data={data} />
           </>
         ) : (
           <p className="mt-8 rounded-lg border-2 border-ink p-4 text-lg font-bold">Nothing has been published yet. The first daily run fills this page.</p>
         )}
       </main>
+      </div>
       <footer className="border-t-2 border-ink">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 md:flex-row md:items-center md:justify-between">
           <p className="max-w-[60ch] font-semibold">Research tool with a paper account only. It places no orders, and nothing here is a recommendation to trade.</p>

@@ -16,7 +16,8 @@ function csp(nonce: string, dev: boolean): string {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     // Charts and React set inline styles; scripts stay locked to the nonce.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    // Token logos on the public Long Tail page come from CoinGecko's image hosts.
+    "img-src 'self' blob: data: https://coin-images.coingecko.com https://assets.coingecko.com",
     "font-src 'self'",
     // Solana devnet: the Long Tail page reads the receipt accounts itself.
     "connect-src 'self' https://data-api.binance.vision wss://data-stream.binance.vision https://api.devnet.solana.com",

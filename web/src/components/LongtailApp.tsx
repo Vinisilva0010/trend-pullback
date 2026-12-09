@@ -64,13 +64,19 @@ function kindLabel(kind: LongtailReceipt["kind"]): string {
 }
 
 /** What a receipt records, in one sentence. */
-function summary(r: LongtailReceipt, names: Map<string, string>): string {
+function summary(r: LongtailReceipt, names: Map<string, TokenInfo>): string {
   const f = fields(r.preimage);
-  const coin = names.get(f.coin ?? "") ?? f.coin ?? "";
+  const coin = names.get(f.coin ?? "")?.name ?? f.coin ?? "";
   if (r.kind === "scan") return `${f.coins} tokens scanned on the daily candle of ${isoDay(f.day)}.`;
   if (r.kind === "exit") return `${coin}: paper trade closed at ${EXIT_NAME[f.how ?? ""]?.toLowerCase() ?? f.how}, ${rText(Number(f.r))} after costs.`;
   const setup = f.verdict === "passou" ? "gap buy with the trend" : "a setup that did not pass the test";
   return `${coin}: ${setup}, buy above ${usd(f.trigger ?? "")}, stop ${usd(f.stop ?? "")}, target ${usd(f.target ?? "")}.`;
+}
+
+function receiptToken(r: LongtailReceipt, names: Map<string, TokenInfo>): TokenInfo | null {
+  if (r.kind === "scan") return null;
+  const id = fields(r.preimage).coin ?? "";
+  return names.get(id) ?? { id, name: id, image: null, change_24h: null };
 }
 
 function Icon({ ok }: { ok: boolean }) {
@@ -84,6 +90,80 @@ function Icon({ ok }: { ok: boolean }) {
       <circle cx="10" cy="10" r="9" fill="currentColor" />
       <path d="M6.5 6.5l7 7M13.5 6.5l-7 7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
+  );
+}
+
+type TokenInfo = Longtail["tokens"][number];
+
+function hue(text: string): number {
+  let h = 0;
+  for (const c of text) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
+function symbolOf(name: string): string {
+  return (name.split(" ")[0] ?? name).slice(0, 6);
+}
+
+/** Token logo from CoinGecko, or a pastel badge with the symbol when there is none. */
+function Avatar({ id, name, image, size = 32 }: { id: string; name: string; image?: string | null; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  const style = { width: size, height: size };
+  if (image && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={image}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(true)}
+        className="shrink-0 rounded-full border-2 border-ink bg-paper object-cover"
+        style={style}
+      />
+    );
+  }
+  const h = hue(id);
+  return (
+    <span
+      aria-hidden
+      className="flex shrink-0 items-center justify-center rounded-full border-2 border-ink font-bold text-ink"
+      style={{ ...style, fontSize: Math.max(10, size * 0.32), background: `linear-gradient(135deg, hsl(${h} 90% 82%), hsl(${(h + 50) % 360} 90% 70%))` }}
+    >
+      {symbolOf(name).slice(0, 3)}
+    </span>
+  );
+}
+
+/** Counts up to `to` once, when the page opens. */
+function useCountUp(to: number, ms = 900): number {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setValue(to);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      setValue(to * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [to, ms]);
+  return value;
+}
+
+function Change({ v }: { v: number | null }) {
+  if (v === null) return <span className="text-sm font-semibold">-</span>;
+  return (
+    <span className={`num text-sm font-bold ${v >= 0 ? "text-up" : "text-down"}`}>
+      {v >= 0 ? "▲" : "▼"} {Math.abs(v).toFixed(1)}%
+    </span>
   );
 }
 
@@ -103,6 +183,18 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     >
       {done ? "Copied" : "Copy"}
     </button>
+  );
+}
+
+function ChainBadge() {
+  return (
+    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-chain bg-chain-soft">
+      <svg viewBox="0 0 20 20" className="h-5 w-5 text-chain">
+        <rect x="2" y="6" width="6" height="8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <rect x="12" y="6" width="6" height="8" rx="1.5" fill="currentColor" />
+        <path d="M8 10h4" stroke="currentColor" strokeWidth="2" />
+      </svg>
+    </span>
   );
 }
 
@@ -138,18 +230,19 @@ function ChainStrip({ receipts, selected, onSelect }: { receipts: LongtailReceip
           const active = r.n === selected;
           return (
             <li key={r.n} className="flex shrink-0 items-center">
-              {i > 0 || receipts.length > shown.length ? <span aria-hidden className="h-0.5 w-5 bg-ink" /> : null}
+              {i > 0 || receipts.length > shown.length ? <span aria-hidden className="lt-link h-0.5 w-5 bg-ink" style={{ animationDelay: `${i * 60}ms` }} /> : null}
               <button
                 type="button"
                 onClick={() => onSelect(r.n)}
                 aria-pressed={active}
-                className={`w-40 rounded-lg border-2 p-2.5 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-chain ${
+                style={{ animationDelay: `${i * 60}ms` }}
+                className={`lt-rise lt-lift w-40 rounded-lg border-2 p-2.5 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-chain ${
                   active ? "border-chain bg-chain-soft" : "border-ink bg-paper hover:bg-panel"
                 }`}
               >
                 <span className="flex items-center justify-between">
                   <span className="text-xl font-bold">#{r.n}</span>
-                  <span className={`h-3 w-3 rounded-full ${r.kind === "scan" ? "bg-chain" : r.kind === "signal" ? "bg-accent" : "bg-ink"}`} aria-hidden />
+                  <span className={`h-3 w-3 rounded-full ${i === shown.length - 1 ? "lt-ping" : ""} ${r.kind === "scan" ? "bg-chain" : r.kind === "signal" ? "bg-accent" : "bg-ink"}`} aria-hidden />
                 </span>
                 <span className="mt-1 block text-sm font-bold">{kindLabel(r.kind)}</span>
                 <span className="block text-sm font-semibold">{receiptDay(r)}</span>
@@ -163,13 +256,17 @@ function ChainStrip({ receipts, selected, onSelect }: { receipts: LongtailReceip
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, count }: { value: string; label: string; count?: { to: number; format: (v: number) => string } }) {
   return (
     <div className="bg-paper p-4">
-      <p className="num text-2xl font-bold md:text-3xl">{value}</p>
+      <p className="num text-2xl font-bold md:text-3xl">{count ? <Counted {...count} /> : value}</p>
       <p className="mt-1 text-sm font-semibold leading-snug">{label}</p>
     </div>
   );
+}
+
+function Counted({ to, format }: { to: number; format: (v: number) => string }) {
+  return <>{format(useCountUp(to))}</>;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -189,15 +286,16 @@ function ReceiptDetail({
   onCheck,
 }: {
   r: LongtailReceipt;
-  names: Map<string, string>;
+  names: Map<string, TokenInfo>;
   onchain: Longtail["onchain"];
   result: Result | undefined;
   onCheck: () => void;
 }) {
   const passed = result?.state === "done" && result.checks.every((c) => c.ok);
   return (
-    <article className="rounded-lg border-2 border-ink p-4" aria-live="polite">
+    <article key={r.n} className="lt-rise rounded-lg border-2 border-ink bg-paper p-4" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
+        {receiptToken(r, names) ? <Avatar {...receiptToken(r, names)!} size={36} /> : <ChainBadge />}
         <h3 className="text-2xl font-bold">Receipt #{r.n}</h3>
         <KindChip kind={r.kind} />
       </div>
@@ -233,7 +331,7 @@ function ReceiptDetail({
           type="button"
           onClick={onCheck}
           disabled={result?.state === "running"}
-          className="rounded-lg border-2 border-chain bg-chain-soft px-4 py-2.5 font-bold hover:bg-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-chain disabled:opacity-60"
+          className="lt-press rounded-lg border-2 border-chain bg-chain-soft px-4 py-2.5 font-bold hover:bg-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-chain disabled:opacity-60"
         >
           {result?.state === "running" ? "Checking on devnet…" : "Verify this receipt on devnet"}
         </button>
@@ -245,11 +343,11 @@ function ReceiptDetail({
         </p>
       ) : null}
       {result?.state === "done" ? (
-        <div className={`mt-3 rounded-lg border-2 p-3 ${passed ? "border-up bg-up-soft" : "border-down bg-down-soft"}`}>
+        <div className={`lt-rise mt-3 rounded-lg border-2 p-3 ${passed ? "border-up bg-up-soft" : "border-down bg-down-soft"}`}>
           <p className="text-lg font-bold">{passed ? "Verified: every check passed." : "Some checks failed."}</p>
           <ul className="mt-2 space-y-2">
             {result.checks.map((c, i) => (
-              <li key={i} className="flex gap-2 break-words font-semibold">
+              <li key={i} className="lt-rise flex gap-2 break-words font-semibold" style={{ animationDelay: `${i * 90}ms` }}>
                 <Icon ok={c.ok} />
                 <span className="min-w-0">{c.text}</span>
               </li>
@@ -269,7 +367,7 @@ function ReceiptsPanel({
   onSelect,
 }: {
   data: Longtail;
-  names: Map<string, string>;
+  names: Map<string, TokenInfo>;
   selected: number | null;
   onSelect: (n: number) => void;
 }) {
@@ -323,7 +421,7 @@ function ReceiptsPanel({
         <button
           type="button"
           onClick={() => void checkAll()}
-          className="rounded-lg border-2 border-ink bg-accent px-4 py-2.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-chain"
+          className="lt-press rounded-lg border-2 border-ink bg-accent px-4 py-2.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-chain"
         >
           Check the whole chain
         </button>
@@ -352,7 +450,8 @@ function ReceiptsPanel({
                   aria-current={active}
                   className={`flex w-full items-start gap-3 p-3 text-left focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-chain ${active ? "bg-chain-soft" : "hover:bg-panel"}`}
                 >
-                  <span className="num w-10 shrink-0 text-lg font-bold">#{r.n}</span>
+                  {receiptToken(r, names) ? <Avatar {...receiptToken(r, names)!} size={30} /> : <ChainBadge />}
+                  <span className="num w-9 shrink-0 text-lg font-bold">#{r.n}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-bold">{kindLabel(r.kind)}</span>
@@ -378,9 +477,9 @@ function SignalChip({ signal }: { signal: string }) {
   return <span className="inline-block rounded-md border-2 border-ink bg-accent-soft px-2 py-0.5 text-sm font-bold">{SETUP_NAME[signal] ?? signal}</span>;
 }
 
-type ScanRow = { id: string; name: string; lastDay: string; close: string; signal: string };
+type ScanRow = { id: string; name: string; image: string | null; change: number | null; lastDay: string; close: string; signal: string };
 
-function ScanPanel({ data, names }: { data: Longtail; names: Map<string, string> }) {
+function ScanPanel({ data, names }: { data: Longtail; names: Map<string, TokenInfo> }) {
   const [query, setQuery] = useState("");
   const [onlySignals, setOnlySignals] = useState(false);
   const [all, setAll] = useState(false);
@@ -389,7 +488,8 @@ function ScanPanel({ data, names }: { data: Longtail; names: Map<string, string>
       (data.scan?.lines ?? []).map((l) => {
         const f = fields(l);
         const id = f.coin ?? "";
-        return { id, name: names.get(id) ?? id, lastDay: f.last_day ?? "", close: f.close ?? "", signal: f.signal ?? "none" };
+        const t = names.get(id);
+        return { id, name: t?.name ?? id, image: t?.image ?? null, change: t?.change_24h ?? null, lastDay: f.last_day ?? "", close: f.close ?? "", signal: f.signal ?? "none" };
       }),
     [data.scan, names],
   );
@@ -426,25 +526,35 @@ function ScanPanel({ data, names }: { data: Longtail; names: Map<string, string>
               <th className="px-3 py-2.5 text-sm font-bold">Token</th>
               <th className="hidden px-3 py-2.5 text-sm font-bold md:table-cell">Last closed day</th>
               <th className="px-3 py-2.5 text-right text-sm font-bold">Close</th>
+              <th className="hidden px-3 py-2.5 text-right text-sm font-bold sm:table-cell">24h</th>
               <th className="hidden px-3 py-2.5 text-right text-sm font-bold md:table-cell">Signal</th>
             </tr>
           </thead>
           <tbody>
             {visible.map((r) => (
-              <tr key={r.id} className="border-b border-line last:border-b-0">
+              <tr key={r.id} className="border-b border-line transition-colors last:border-b-0 hover:bg-panel">
                 <td className="num hidden px-3 py-2.5 font-semibold md:table-cell">{rows.indexOf(r) + 1}</td>
                 <td className="px-3 py-2.5">
-                  <a href={coinPage(r.id)} target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">
-                    {r.name}
+                  <a href={coinPage(r.id)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 font-bold hover:underline">
+                    <Avatar id={r.id} name={r.name} image={r.image} size={30} />
+                    <span className="min-w-0">{r.name}</span>
                   </a>
                   {r.signal !== "none" ? (
-                    <span className="mt-1 block md:hidden">
+                    <span className="mt-1 block pl-10 md:hidden">
                       <SignalChip signal={r.signal} />
                     </span>
                   ) : null}
                 </td>
                 <td className="num hidden px-3 py-2.5 font-semibold md:table-cell">{isoDay(r.lastDay)}</td>
-                <td className="num px-3 py-2.5 text-right font-semibold">{usd(r.close)}</td>
+                <td className="num px-3 py-2.5 text-right font-semibold">
+                  {usd(r.close)}
+                  <span className="block sm:hidden">
+                    <Change v={r.change} />
+                  </span>
+                </td>
+                <td className="hidden px-3 py-2.5 text-right sm:table-cell">
+                  <Change v={r.change} />
+                </td>
                 <td className="hidden px-3 py-2.5 text-right md:table-cell">
                   {r.signal === "none" ? <span className="text-sm font-semibold">None</span> : <SignalChip signal={r.signal} />}
                 </td>
@@ -452,7 +562,7 @@ function ScanPanel({ data, names }: { data: Longtail; names: Map<string, string>
             ))}
             {shown.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center font-bold">
+                <td colSpan={6} className="px-3 py-6 text-center font-bold">
                   {onlySignals ? "No token signalled on this day." : "No token matches this search."}
                 </td>
               </tr>
@@ -470,7 +580,8 @@ function ScanPanel({ data, names }: { data: Longtail; names: Map<string, string>
   );
 }
 
-function RecordPanel({ data }: { data: Longtail }) {
+function RecordPanel({ data, byName }: { data: Longtail; byName: Map<string, TokenInfo> }) {
+  const tokenOf = (name: string): TokenInfo => byName.get(name) ?? { id: name, name, image: null, change_24h: null };
   const trades = data.book.trades;
   const total = trades.reduce((s, t) => s + t.r, 0);
   const wins = trades.filter((t) => t.r > 0).length;
@@ -503,7 +614,12 @@ function RecordPanel({ data }: { data: Longtail }) {
               <tbody>
                 {[...trades].reverse().map((t) => (
                   <tr key={`${t.asset}-${t.fill_ms}`} className="border-b border-line last:border-b-0">
-                    <td className="px-3 py-2.5 font-bold">{t.asset}</td>
+                    <td className="px-3 py-2.5 font-bold">
+                      <span className="flex items-center gap-2.5">
+                        <Avatar {...tokenOf(t.asset)} size={28} />
+                        {t.asset}
+                      </span>
+                    </td>
                     <td className="num hidden px-3 py-2.5 font-semibold md:table-cell">{day(t.fill_ms)}</td>
                     <td className="px-3 py-2.5 font-semibold">
                       {EXIT_NAME[t.status] ?? t.status}, {day(t.exit_ms)}
@@ -527,9 +643,12 @@ function RecordPanel({ data }: { data: Longtail }) {
           <ul className="mt-3 divide-y divide-line rounded-lg border-2 border-ink">
             {data.recent.map((t) => (
               <li key={`${t.entry_ms}-${t.coin}`} className="flex items-center justify-between gap-3 p-3">
-                <span className="min-w-0">
+                <span className="flex min-w-0 items-center gap-3">
+                  <Avatar {...tokenOf(t.coin)} size={34} />
+                  <span className="min-w-0">
                   <span className="block font-bold">{t.coin}</span>
                   <span className="block text-sm font-semibold">Entry {day(t.entry_ms)}</span>
+                  </span>
                 </span>
                 <RChip r={t.r} />
               </li>
@@ -547,7 +666,7 @@ function Bars({ title, trades, setup, base }: { title: string; trades: number; s
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)_4.5rem] items-center gap-3">
       <span className="text-sm font-bold">{label}</span>
       <span className="relative h-7 rounded-md border-2 border-ink bg-paper">
-        <span className={`absolute inset-y-0 left-0 rounded-sm ${cls}`} style={{ width: `${(Math.max(v, 0) / max) * 100}%` }} />
+        <span className={`lt-link absolute inset-y-0 left-0 rounded-sm ${cls}`} style={{ width: `${(Math.max(v, 0) / max) * 100}%` }} />
       </span>
       <span className="num text-right font-bold">{rText(v)}</span>
     </div>
@@ -599,21 +718,93 @@ function MethodPanel() {
   );
 }
 
+const ORBIT: { x: number; y: number; size: number; delay: number }[] = [
+  { x: 6, y: 8, size: 64, delay: 0 },
+  { x: 70, y: 2, size: 56, delay: 1.2 },
+  { x: 84, y: 40, size: 48, delay: 2.1 },
+  { x: 2, y: 56, size: 52, delay: 0.7 },
+  { x: 74, y: 76, size: 60, delay: 1.6 },
+  { x: 24, y: 84, size: 44, delay: 2.6 },
+  { x: 44, y: 0, size: 40, delay: 3.1 },
+  { x: 50, y: 88, size: 40, delay: 0.3 },
+];
+
+/** Logos of the scanned tokens around the latest receipt. */
+function TokenOrbit({ tokens, latest }: { tokens: TokenInfo[]; latest: LongtailReceipt | undefined }) {
+  return (
+    <div className="relative mx-auto hidden h-[340px] w-full max-w-[420px] md:block" aria-hidden>
+      {tokens.slice(0, ORBIT.length).map((t, i) => {
+        const o = ORBIT[i]!;
+        return (
+          <span key={t.id} className="lt-float absolute" style={{ left: `${o.x}%`, top: `${o.y}%`, animationDelay: `${o.delay}s` }}>
+            <span className="lt-rise block" style={{ animationDelay: `${200 + i * 80}ms` }}>
+              <Avatar {...t} size={o.size} />
+            </span>
+          </span>
+        );
+      })}
+      {latest ? (
+        <div className="lt-rise absolute left-1/2 top-1/2 w-56 -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-ink bg-paper p-4 shadow-[6px_6px_0_0_#000]" style={{ animationDelay: "120ms" }}>
+          <p className="flex items-center gap-2 text-sm font-bold">
+            <span className="lt-ping h-2.5 w-2.5 rounded-full bg-chain" />
+            Latest receipt on devnet
+          </p>
+          <p className="mt-2 text-3xl font-bold">#{latest.n}</p>
+          <p className="font-bold">{kindLabel(latest.kind)}</p>
+          <p className="text-sm font-semibold">{receiptDay(latest)}</p>
+          <p className="mt-2 rounded-md border-2 border-chain bg-chain-soft px-2 py-1 font-plexmono text-xs font-semibold">{short(latest.hash)}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Phone: a row of overlapping logos. */
+function TokenStack({ tokens, total }: { tokens: TokenInfo[]; total: number }) {
+  const shown = tokens.slice(0, 6);
+  return (
+    <div className="mt-5 flex items-center md:hidden" aria-hidden>
+      {shown.map((t, i) => (
+        <span key={t.id} className="lt-rise -ml-2 first:ml-0" style={{ animationDelay: `${i * 70}ms`, zIndex: shown.length - i }}>
+          <Avatar {...t} size={40} />
+        </span>
+      ))}
+      {total > shown.length ? <span className="ml-2 font-bold">+{total - shown.length} tokens</span> : null}
+    </div>
+  );
+}
+
 export function LongtailApp({ data }: { data: Longtail }) {
   const [tab, setTab] = useState<Tab>("receipts");
   const [selected, setSelected] = useState<number | null>(null);
-  const names = useMemo(() => new Map(data.tokens.map((t) => [t.id, t.name])), [data.tokens]);
+  const names = useMemo(() => new Map(data.tokens.map((t) => [t.id, t])), [data.tokens]);
+  const byName = useMemo(() => new Map(data.tokens.map((t) => [t.name, t])), [data.tokens]);
   const chain = useMemo(() => [...data.receipts].sort((a, b) => a.n - b.n), [data.receipts]);
   const trades = data.book.trades;
   const total = trades.reduce((s, t) => s + t.r, 0);
+  // Logos first, and tokens that signalled today before the rest.
+  const featured = useMemo(() => {
+    const signalled = new Set((data.scan?.lines ?? []).map((l) => fields(l)).filter((f) => f.signal && f.signal !== "none").map((f) => f.coin));
+    return [...data.tokens].sort((a, b) => Number(signalled.has(b.id)) - Number(signalled.has(a.id)) || Number(Boolean(b.image)) - Number(Boolean(a.image)));
+  }, [data.tokens, data.scan]);
 
   return (
     <>
-      <section className="mt-8">
-        <h1 className="max-w-[22ch] text-3xl font-bold leading-[1.1] md:text-5xl">Solana long-tail scanner with a receipt for every call</h1>
-        <p className="mt-4 max-w-[62ch] text-lg font-semibold leading-relaxed">
-          After each daily close it scans the most traded Solana-issued tokens with the one rule that passed a test on their whole history. Every signal, every closed paper trade and every day&apos;s scan is hashed into a chain and recorded on Solana devnet before the result is known.
-        </p>
+      <section className="grid items-center gap-6 pt-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:pt-12">
+        <div>
+          <p className="lt-rise inline-flex items-center gap-2 rounded-full border-2 border-ink bg-paper px-3 py-1 text-sm font-bold">
+            <span className="lt-ping h-2.5 w-2.5 rounded-full bg-up" />
+            Scans every day after the 00:00 UTC close
+          </p>
+          <h1 className="lt-rise mt-4 max-w-[20ch] text-3xl font-bold leading-[1.08] md:text-5xl" style={{ animationDelay: "60ms" }}>
+            Solana long-tail scanner with a receipt for every call
+          </h1>
+          <p className="lt-rise mt-4 max-w-[58ch] text-lg font-semibold leading-relaxed" style={{ animationDelay: "120ms" }}>
+            After each daily close it scans the most traded Solana-issued tokens with the one rule that passed a test on their whole history. Every signal, every closed paper trade and every day&apos;s scan is hashed into a chain and recorded on Solana devnet before the result is known.
+          </p>
+          <TokenStack tokens={featured} total={data.tokens.length} />
+        </div>
+        <TokenOrbit tokens={featured} latest={chain.at(-1)} />
       </section>
 
       <ChainStrip
@@ -626,14 +817,18 @@ export function LongtailApp({ data }: { data: Longtail }) {
       />
 
       <div className="mt-6 grid grid-cols-2 gap-[2px] overflow-hidden rounded-lg border-2 border-ink bg-ink md:grid-cols-4">
-        <Stat value={String(data.scan?.lines.length ?? 0)} label={data.scan ? `Tokens scanned, ${isoDay(data.scan.day)}` : "Tokens scanned"} />
-        <Stat value={String(data.receipts.length)} label="Receipts in the chain" />
-        <Stat value={trades.length ? rText(total) : "0 trades"} label="Paper book result" />
+        <Stat
+          value=""
+          count={{ to: data.scan?.lines.length ?? 0, format: (v) => String(Math.round(v)) }}
+          label={data.scan ? `Tokens scanned, ${isoDay(data.scan.day)}` : "Tokens scanned"}
+        />
+        <Stat value="" count={{ to: data.receipts.length, format: (v) => String(Math.round(v)) }} label="Receipts in the chain" />
+        {trades.length ? <Stat value="" count={{ to: total, format: rText }} label="Paper book result" /> : <Stat value="0 trades" label="Paper book result" />}
         <Stat value="1 of 39" label="Rules that passed the test" />
       </div>
 
-      <div className="mt-8 border-b-2 border-ink">
-        <div role="tablist" aria-label="Sections" className="-mb-0.5 flex gap-1 overflow-x-auto">
+      <div className="mt-8 md:border-b-2 md:border-ink">
+        <div role="tablist" aria-label="Sections" className="grid grid-cols-2 gap-2 md:-mb-0.5 md:flex md:gap-1">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -643,8 +838,10 @@ export function LongtailApp({ data }: { data: Longtail }) {
               aria-selected={tab === t.id}
               aria-controls={`panel-${t.id}`}
               onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-t-lg border-2 px-4 py-2.5 font-bold focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-chain ${
-                tab === t.id ? "border-ink border-b-paper bg-paper" : "border-transparent hover:bg-panel"
+              className={`lt-press shrink-0 rounded-lg border-2 px-3 py-2.5 font-bold focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-chain md:rounded-b-none md:px-4 ${
+                tab === t.id
+                  ? "border-chain bg-chain-soft md:border-ink md:border-b-paper md:bg-paper"
+                  : "border-ink bg-paper hover:bg-panel md:border-transparent md:bg-transparent"
               }`}
             >
               {t.label}
@@ -652,10 +849,10 @@ export function LongtailApp({ data }: { data: Longtail }) {
           ))}
         </div>
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-6">
+      <div key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="lt-rise pt-6">
         {tab === "receipts" ? <ReceiptsPanel data={data} names={names} selected={selected} onSelect={setSelected} /> : null}
         {tab === "scan" ? <ScanPanel data={data} names={names} /> : null}
-        {tab === "record" ? <RecordPanel data={data} /> : null}
+        {tab === "record" ? <RecordPanel data={data} byName={byName} /> : null}
         {tab === "method" ? <MethodPanel /> : null}
       </div>
     </>

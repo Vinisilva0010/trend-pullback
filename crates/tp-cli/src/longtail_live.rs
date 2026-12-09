@@ -499,6 +499,19 @@ pub async fn cmd_longtail_live(
             "Histórico atualizado: {} moedas do universo de {month}, {failed} falharam.",
             ids.len()
         );
+        // Logos and 24-hour change for the public page; a failure only
+        // keeps the last saved ones.
+        match client.markets_by_ids(&ids).await {
+            Ok(markets) => {
+                let live_dir = data_dir.join("live");
+                std::fs::create_dir_all(&live_dir)?;
+                std::fs::write(
+                    live_dir.join(longtail_publish::TOKENS_FILE),
+                    longtail_publish::tokens_csv(&markets),
+                )?;
+            }
+            Err(e) => eprintln!("aviso: logos da CoinGecko: {e}"),
+        }
     }
     let mut cleaning = Cleaning::default();
     let mut coins = Vec::new();
@@ -657,9 +670,20 @@ pub async fn cmd_longtail_live(
         .filter(|t| t.tf == BOOK)
         .cloned()
         .collect();
-    let tokens: Vec<(String, String)> = coins
+    let extras = longtail_publish::parse_tokens_csv(
+        &std::fs::read_to_string(live_dir.join(longtail_publish::TOKENS_FILE)).unwrap_or_default(),
+    );
+    let tokens: Vec<longtail_publish::Token> = coins
         .iter()
-        .map(|c| (c.id.clone(), c.name.clone()))
+        .map(|c| {
+            let (image, change_24h) = extras.get(&c.id).cloned().unwrap_or_default();
+            longtail_publish::Token {
+                id: c.id.clone(),
+                name: c.name.clone(),
+                image,
+                change_24h,
+            }
+        })
         .collect();
     let data = longtail_publish::snapshot(&longtail_publish::Input {
         now_ms,

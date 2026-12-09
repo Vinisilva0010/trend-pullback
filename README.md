@@ -321,7 +321,12 @@ CoinGecko API.
   Security Policy allows) and compares its owner, book, number, previous
   hash, hash and kind. The browser does all of this itself, so the check
   does not depend on the dashboard server. No API key or RPC URL goes into
-  the page.
+  the page. Token logos and 24-hour changes come from one
+  `/coins/markets?ids=` call per run (saved in
+  `data/live/longtail_tokens.csv`, so `--no-fetch` runs reuse them); a logo
+  is accepted only from CoinGecko's image hosts, which are the only image
+  hosts the page allows, and a token without one gets a badge with its
+  symbol. The page's motion stops when the visitor asks for reduced motion.
 - **Data cleaning in the study:** CoinGecko's history of small coins has
   holes (days with no candle, up to almost three years) and bad prints (a
   close a million times off for one day, a high thousands of times above

@@ -46,3 +46,96 @@ body {
 .action-list:has([data-action]) .action-empty {
   display: none;
 }
+
+/* Long Tail page: background, entrances and the receipt chain. Every
+   animation stops for people who ask for reduced motion. */
+.lt-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lt-aurora span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.45;
+}
+.lt-aurora span:nth-child(1) {
+  width: 520px; height: 420px; left: -120px; top: -160px;
+  background: #b9adff;
+  animation: lt-drift 22s ease-in-out infinite;
+}
+.lt-aurora span:nth-child(2) {
+  width: 420px; height: 380px; right: -80px; top: -60px;
+  background: #ffe18a;
+  animation: lt-drift 26s ease-in-out infinite reverse;
+}
+.lt-aurora span:nth-child(3) {
+  width: 460px; height: 360px; left: 35%; top: 180px;
+  background: #c7f0dd;
+  animation: lt-drift 30s ease-in-out infinite;
+}
+.lt-dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.13) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+}
+@keyframes lt-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(60px, 30px) scale(1.08); }
+  66% { transform: translate(-40px, 50px) scale(0.95); }
+}
+@keyframes lt-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.lt-rise {
+  animation: lt-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lt-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.lt-float {
+  animation: lt-float 6s ease-in-out infinite;
+}
+@keyframes lt-ping {
+  0% { box-shadow: 0 0 0 0 rgba(67, 39, 217, 0.45); }
+  100% { box-shadow: 0 0 0 14px rgba(67, 39, 217, 0); }
+}
+.lt-ping {
+  animation: lt-ping 1.8s ease-out infinite;
+}
+@keyframes lt-link {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.lt-link {
+  transform-origin: left;
+  animation: lt-link 0.35s ease-out both;
+}
+.lt-press {
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.lt-press:active {
+  transform: scale(0.97);
+}
+.lt-lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.lt-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 0 0 #000;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt-aurora span, .lt-rise, .lt-float, .lt-ping, .lt-link {
+    animation: none !important;
+  }
+  .lt-lift:hover, .lt-press:active {
+    transform: none;
+  }
+}

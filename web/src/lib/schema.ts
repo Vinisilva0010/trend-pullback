@@ -346,7 +346,23 @@ export const LongtailSchema = z.object({
   }),
   recent: z.array(z.object({ entry_ms: ms, coin: z.string().max(120), r: num.nullable() })).max(30),
   /** CoinGecko id and "SYMBOL (Name)" of the scanned tokens. */
-  tokens: z.array(z.object({ id: z.string().max(120), name: z.string().max(120) })).max(200).default([]),
+  tokens: z
+    .array(
+      z.object({
+        id: z.string().max(120),
+        name: z.string().max(120),
+        /** Logo on CoinGecko's image hosts only. */
+        image: z
+          .string()
+          .max(300)
+          .regex(/^https:\/\/(coin-images|assets)\.coingecko\.com\/[^\s"'<>\\]+$/)
+          .nullable()
+          .default(null),
+        change_24h: num.nullable().default(null),
+      }),
+    )
+    .max(200)
+    .default([]),
 });
 
 export const IngestSchema = z.discriminatedUnion("kind", [
