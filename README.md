@@ -11,7 +11,7 @@ keys, and every trade in the books is a paper trade.
 Track: Trading & Financial Markets.
 
 - Live page: https://trend-pullback.vercel.app/longtail (no login)
-- Demo video (3 minutes): _link added after recording_
+- Demo video (3 minutes): https://www.youtube.com/watch?v=ExgL_8uXjvo
 - Receipt program on Solana devnet:
   [`GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq`](https://explorer.solana.com/address/GpPtpm2ZTHeAqMBTM4UVK1bKCnj5ETEoD97gr6UBdmcq?cluster=devnet)
 
