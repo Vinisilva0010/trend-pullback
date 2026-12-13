@@ -60,7 +60,11 @@ What follows from it, for Vi to decide:
 - At most two models, in this order: logistic regression on the 14 features,
   then a shallow LightGBM. Every attempt is counted in the report.
 - The rule tested is "keep a signal when the predicted chance is at least the
-  threshold", with the threshold chosen inside the training folds only.
+  threshold". The threshold is the share of winning trades in the training
+  data of each fold, so nothing is tuned.
+- Code: `research/meta_label.py` (tests in `research/test_meta_label.py`), run
+  by `scripts/meta_phase2.sh` on the trades of the fixed history; the period
+  after Oct 2024 opens only with `--open-final`.
 - It is accepted only if, out of sample in the development folds and then
   once in the period after Oct 2024: the kept trades have a higher mean R
   than all trades and than the removed ones in both periods, at least 30 kept
