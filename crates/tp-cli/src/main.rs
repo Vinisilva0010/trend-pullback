@@ -80,6 +80,7 @@ mod longtail_publish;
 mod longtail_study;
 mod markets;
 mod mood;
+mod news_archive;
 mod refine_study;
 mod risk;
 mod runner_study;
@@ -210,6 +211,8 @@ enum Command {
         #[arg(long, value_parser = parse_from_date)]
         from: Option<i64>,
     },
+    /// Counts of the news history kept by `tp alerts` in `data/live/news/`.
+    NewsArchive,
     /// The paper book of the daily stock trap replayed with its rules and
     /// with sector, total-risk, queue and drawdown variants.
     BookStudy {
@@ -421,6 +424,10 @@ async fn main() -> ExitCode {
         Command::TrendStudy => trend_study::cmd_trend_study(&cli.data_dir).await,
         Command::IpoStudy => ipo::cmd_ipo_study(&cli.data_dir).await,
         Command::RefineStudy { from } => refine_study::cmd_refine_study(&cli.data_dir, from).await,
+        Command::NewsArchive => {
+            news_archive::cmd_news_archive(&cli.data_dir);
+            Ok(ExitCode::SUCCESS)
+        }
         Command::BookStudy { from } => book_study::cmd_book_study(from).await,
         Command::Fill { symbol, price } => execution_log::cmd_fill(&cli.data_dir, &symbol, price),
         Command::Fills => {
@@ -4623,6 +4630,16 @@ async fn cmd_alerts(data_dir: &Path, notify: bool, dry_run: bool) -> CliResult {
         all.extend(new_links);
         let keep = all.len().saturating_sub(NEWS_MEMORY);
         std::fs::write(&news_path, all[keep..].join("\n") + "\n")?;
+    }
+    // News history for later studies; a failure never stops the alerts.
+    if let Err(e) = news_archive::archive(
+        &live_dir,
+        now,
+        &crypto_news,
+        &stock_news,
+        &news_archive::us_stocks(),
+    ) {
+        eprintln!("warning: news archive not saved: {e}");
     }
     dashboard::append_events(&live_dir, &events)?;
     step("publicando no painel");
