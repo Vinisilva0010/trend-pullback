@@ -61,6 +61,7 @@ pub fn parse_watchlist(text: &str) -> Vec<Item> {
 }
 
 /// An item with its candles.
+#[derive(Clone)]
 pub(crate) struct Loaded {
     pub(crate) item: Item,
     pub(crate) daily: Vec<Bar>,

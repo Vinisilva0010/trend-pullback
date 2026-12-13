@@ -134,7 +134,7 @@ fn mean(xs: &[f64]) -> Option<f64> {
 /// Base for one variant over all sets: per asset, enter on every candle
 /// with the median stop distance of that asset's trades; assets weigh as
 /// many trades as the setup made there in each period.
-fn base_for(
+pub(crate) fn base_for(
     sets: &[(Vec<Trade>, Vec<Bar>)],
     keep: &dyn Fn(&Trade) -> bool,
     side: Side,

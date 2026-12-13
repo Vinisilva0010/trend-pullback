@@ -80,6 +80,7 @@ mod mood;
 mod refine_study;
 mod risk;
 mod runner_study;
+mod signals_export;
 mod smc_live;
 mod sp200_study;
 mod stock_trades;
@@ -201,6 +202,13 @@ enum Command {
     /// The two stock setups that passed, split by conditions known at the
     /// signal (market trend, relative strength, volume, stop size and others).
     RefineStudy,
+    /// Export every historical trade of the two stock setups that passed,
+    /// with numbers known at the signal and the result in R, for research.
+    SignalsExport {
+        /// Print the summary only: no file written.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// The Stormer setups on the daily and weekly charts of every coin of the
     /// crypto trade universe, counted only in the months each coin was in it.
     CryptoStudy,
@@ -383,6 +391,9 @@ async fn main() -> ExitCode {
         Command::TrendStudy => trend_study::cmd_trend_study(&cli.data_dir).await,
         Command::IpoStudy => ipo::cmd_ipo_study(&cli.data_dir).await,
         Command::RefineStudy => refine_study::cmd_refine_study(&cli.data_dir).await,
+        Command::SignalsExport { dry_run } => {
+            signals_export::cmd_signals_export(&cli.data_dir, dry_run).await
+        }
         Command::CryptoStudy => crypto_study::cmd_crypto_study(&cli.data_dir),
         Command::SupportStudy => support_study::cmd_support_study(&cli.data_dir),
         Command::CapitulationStudy => {
