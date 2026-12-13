@@ -20,7 +20,7 @@ use std::path::Path;
 use chrono::DateTime;
 use tp_core::intraday::Bar;
 use tp_core::stormer::{Exit, Params, Pattern, Side, Trade, baseline, ema, median_risk};
-use tp_data::yahoo::{Interval, fetch_chart};
+use tp_data::yahoo::Interval;
 
 use super::{CliResult, held_out_start, r_mean_t, r_pt};
 use crate::markets::{self, Loaded};
@@ -332,23 +332,26 @@ pub(crate) fn build(
 ///
 /// Returns an error when the list cannot be read, the S&P 500 history
 /// cannot be fetched or a file cannot be written.
-pub async fn cmd_signals_export(data_dir: &Path, dry_run: bool) -> CliResult {
+pub async fn cmd_signals_export(data_dir: &Path, dry_run: bool, from_ms: Option<i64>) -> CliResult {
     let split_ms = held_out_start()?
         .and_hms_opt(23, 59, 59)
         .ok_or("invalid date")?
         .and_utc()
         .timestamp_millis();
     let now = markets::now_ms()?;
-    let index = Index::new(&fetch_chart("SPY", Interval::Day, now).await?);
+    let index = Index::new(&markets::chart_from("SPY", Interval::Day, now, from_ms).await?);
     let items: Vec<markets::Item> = markets::read_list(markets::TRADE_UNIVERSE)?
         .into_iter()
         .filter(|i| i.group == "EUA")
         .collect();
-    let loaded = markets::load_all(&items, now).await;
+    let loaded = markets::load_all_from(&items, now, from_ms).await;
     let (signals, base, summary) = build(&loaded, &index, split_ms);
     println!(
         "Exportação dos trades dos dois setups de ações que passaram, para a pesquisa de meta-labeling. Resultado em R já com custos; cada número é conhecido no fechamento do candle do sinal."
     );
+    if let Some(from) = from_ms {
+        println!("{}", markets::from_text(from));
+    }
     for s in &summary {
         println!("{s}");
     }

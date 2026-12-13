@@ -11,7 +11,7 @@ use std::path::Path;
 use tp_core::intraday::Bar;
 use tp_core::runner::atr;
 use tp_core::stormer::{Exit, Params, Pattern, Side, Trade, ema, scan};
-use tp_data::yahoo::{Interval, fetch_chart};
+use tp_data::yahoo::Interval;
 
 use super::{CliResult, count_f64, held_out_start, r_mean_t, r_pt};
 use crate::markets::{self, Loaded};
@@ -388,7 +388,7 @@ fn study(
 ///
 /// Returns an error when the list cannot be read or the S&P 500 history
 /// cannot be fetched.
-pub async fn cmd_refine_study(_data_dir: &Path) -> CliResult {
+pub async fn cmd_refine_study(_data_dir: &Path, from_ms: Option<i64>) -> CliResult {
     let split_ms = held_out_start()?
         .and_hms_opt(23, 59, 59)
         .ok_or("invalid date")?
@@ -401,12 +401,15 @@ pub async fn cmd_refine_study(_data_dir: &Path) -> CliResult {
         "Uma condição só vale se os trades com ela forem melhores que todos e melhores que os sem ela nos dois períodos, com pelo menos 30 trades no primeiro e 10 no segundo. São 7 condições testadas: uma ou duas podem parecer boas por sorte, por isso a exigência dos dois períodos."
     );
     let now = markets::now_ms()?;
-    let index = Index::new(&fetch_chart("SPY", Interval::Day, now).await?);
+    if let Some(from) = from_ms {
+        println!("{}", markets::from_text(from));
+    }
+    let index = Index::new(&markets::chart_from("SPY", Interval::Day, now, from_ms).await?);
     let items: Vec<markets::Item> = markets::read_list(markets::TRADE_UNIVERSE)?
         .into_iter()
         .filter(|i| i.group == "EUA")
         .collect();
-    let loaded = markets::load_all(&items, now).await;
+    let loaded = markets::load_all_from(&items, now, from_ms).await;
     let mut good = Vec::new();
     study(
         "Trap de compra no diário, a favor da tendência",

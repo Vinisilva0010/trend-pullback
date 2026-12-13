@@ -201,13 +201,21 @@ enum Command {
     IpoStudy,
     /// The two stock setups that passed, split by conditions known at the
     /// signal (market trend, relative strength, volume, stop size and others).
-    RefineStudy,
+    RefineStudy {
+        /// Fixed start of the history (YYYY-MM-DD): the whole Yahoo history
+        /// cut there, instead of the last ten years.
+        #[arg(long, value_parser = parse_from_date)]
+        from: Option<i64>,
+    },
     /// Export every historical trade of the two stock setups that passed,
     /// with numbers known at the signal and the result in R, for research.
     SignalsExport {
         /// Print the summary only: no file written.
         #[arg(long)]
         dry_run: bool,
+        /// Fixed start of the history (YYYY-MM-DD), as in `refine-study`.
+        #[arg(long, value_parser = parse_from_date)]
+        from: Option<i64>,
     },
     /// The Stormer setups on the daily and weekly charts of every coin of the
     /// crypto trade universe, counted only in the months each coin was in it.
@@ -390,9 +398,9 @@ async fn main() -> ExitCode {
         Command::RunnerStudy => runner_study::cmd_runner_study(&cli.data_dir).await,
         Command::TrendStudy => trend_study::cmd_trend_study(&cli.data_dir).await,
         Command::IpoStudy => ipo::cmd_ipo_study(&cli.data_dir).await,
-        Command::RefineStudy => refine_study::cmd_refine_study(&cli.data_dir).await,
-        Command::SignalsExport { dry_run } => {
-            signals_export::cmd_signals_export(&cli.data_dir, dry_run).await
+        Command::RefineStudy { from } => refine_study::cmd_refine_study(&cli.data_dir, from).await,
+        Command::SignalsExport { dry_run, from } => {
+            signals_export::cmd_signals_export(&cli.data_dir, dry_run, from).await
         }
         Command::CryptoStudy => crypto_study::cmd_crypto_study(&cli.data_dir),
         Command::SupportStudy => support_study::cmd_support_study(&cli.data_dir),
@@ -437,6 +445,15 @@ fn exit_code(success: bool) -> ExitCode {
     } else {
         ExitCode::FAILURE
     }
+}
+
+/// A `--from` date (YYYY-MM-DD) as the UTC millisecond it starts.
+fn parse_from_date(text: &str) -> Result<i64, String> {
+    let day = NaiveDate::parse_from_str(text, "%Y-%m-%d")
+        .map_err(|_| format!("data inválida {text:?}: use AAAA-MM-DD"))?;
+    day.and_hms_opt(0, 0, 0)
+        .map(|t| t.and_utc().timestamp_millis())
+        .ok_or_else(|| format!("data inválida {text:?}"))
 }
 
 fn held_out_start() -> Result<NaiveDate, Box<dyn Error>> {
@@ -4845,6 +4862,13 @@ fn write_failures(data_dir: &Path, summary: &DownloadSummary) -> std::io::Result
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::float_cmp)]
 mod tests {
+
+    #[test]
+    fn from_dates_start_at_utc_midnight() {
+        assert_eq!(super::parse_from_date("2016-01-01"), Ok(1_451_606_400_000));
+        assert!(super::parse_from_date("01/01/2016").is_err());
+        assert!(super::parse_from_date("2016-13-01").is_err());
+    }
     use super::*;
     use chrono::Days;
     use tp_core::market::CandleFields;

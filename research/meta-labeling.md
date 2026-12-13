@@ -1,0 +1,76 @@
+# Meta-labeling research: plan and acceptance rules
+
+Written before any of the runs it describes. Nothing here changes an alert, a
+book or saved state; every step stops for Vi's approval before the next one.
+
+The idea: the rule engine keeps generating the signals, and a small model
+estimates the chance that a given trade ends positive, from numbers known when
+the signal candle closed. It only makes sense on a setup whose edge is proven.
+
+## Phase 0 (done)
+
+`tp signals-export` writes every historical trade of the two US stock setups
+(daily trap buy with the trend, weekly trap buy) with 14 features known at the
+signal, and the comparison base. Run of 13 Dec 2026 (last 10 years):
+
+- The per-period means match `tp refine-study` the same day, so the file holds
+  exactly the study's trades.
+- Daily trap with the trend: +0.13R in 491 trades until Oct 2024, +0.16R in
+  159 after; base +0.07R and -0.08R. Positive and above the base in both
+  periods, but the development period is no longer significant ("sem prova").
+- Weekly trap: +0.21R in 931 trades until Oct 2024, +0.16R in 248 after; base
+  +0.22R and +0.09R. It lost to the base in the development period.
+
+So on that day neither setup met the pass rule that let it alert. The data is
+always "the last ten years until today", so old trades leave and new ones
+enter every month, and Yahoo adjusts old prices for dividends: verdicts near
+the line flip. A model trained on an edge that does not hold would learn noise.
+
+## Phase 1: does the edge hold on a fixed history?
+
+`--from YYYY-MM-DD` on `tp signals-export` and `tp refine-study` takes the
+whole Yahoo history and cuts it at that date, so the development period stops
+moving. Without the flag nothing changes.
+
+Pre-registered start: **2016-01-01**, chosen before any run with a fixed
+start, as the first day of the year in which the original ten-year windows
+began. The split stays at 31 Oct 2024.
+
+A setup passes Phase 1 only if its verdict line on that history is the full
+pass of `tp market-study` (development period: at least 30 trades with t or
+sign test of 2 or more; final period: at least 10 trades and positive; above
+the base in both). As information only, never to choose the start, the same
+runs with `--from 2015-01-01` and `--from 2017-01-01` show how fragile the
+verdict is; if it flips between them, the report says so.
+
+What follows from it, for Vi to decide:
+
+- A setup that fails on the fixed history fails the house rule. Whether its
+  live alerts become information only is Vi's call; this research changes
+  no alert.
+- Phase 2 runs only on setups that pass.
+
+## Phase 2 acceptance rules (written before training anything)
+
+- Training and model choice use only trades that entered until 31 Oct 2024.
+  Validation is walk-forward in time, grouped by entry date across all stocks
+  (stocks move together), with purge (no training trade whose life overlaps a
+  test trade) and an embargo of 30 days for the daily setup and 12 weeks for
+  the weekly one. No shuffled cross-validation.
+- At most two models, in this order: logistic regression on the 14 features,
+  then a shallow LightGBM. Every attempt is counted in the report.
+- The rule tested is "keep a signal when the predicted chance is at least the
+  threshold", with the threshold chosen inside the training folds only.
+- It is accepted only if, out of sample in the development folds and then
+  once in the period after Oct 2024: the kept trades have a higher mean R
+  than all trades and than the removed ones in both periods, at least 30 kept
+  trades in development and 10 after, the kept trades still beat the base,
+  and the predicted chances beat a constant (the base rate) on Brier score.
+- The period after Oct 2024 is not untouched: `tp refine-study` already
+  showed how the seven yes/no conditions did there, and some features are
+  their continuous versions. Passing it is necessary, not sufficient. The
+  proof is a parallel paper book running forward from the approval date,
+  behind a flag that is off by default, for months before any change to
+  alerts or position size.
+- If it does not pass, the report says it did not pass and the tool stays
+  as it is. No tuning until it looks good.
