@@ -61,6 +61,7 @@ pub fn parse_watchlist(text: &str) -> Vec<Item> {
 }
 
 /// An item with its candles.
+#[derive(Clone)]
 pub(crate) struct Loaded {
     pub(crate) item: Item,
     pub(crate) daily: Vec<Bar>,
@@ -93,11 +94,53 @@ pub(crate) async fn load_new(items: &[Item], now_ms: i64) -> Vec<Loaded> {
 }
 
 pub(crate) async fn load_all(items: &[Item], now_ms: i64) -> Vec<Loaded> {
+    load_all_from(items, now_ms, None).await
+}
+
+/// Candles from `from_ms` on (the whole history Yahoo has, cut there), or
+/// the last ten years when `from_ms` is `None`.
+pub(crate) async fn chart_from(
+    symbol: &str,
+    interval: Interval,
+    now_ms: i64,
+    from_ms: Option<i64>,
+) -> Result<Vec<Bar>, tp_data::yahoo::YahooError> {
+    match from_ms {
+        None => fetch_chart(symbol, interval, now_ms).await,
+        Some(from) => Ok(cut_before(
+            tp_data::yahoo::fetch_chart_max(symbol, interval, now_ms).await?,
+            from,
+        )),
+    }
+}
+
+/// The line a study prints when its history has a fixed start.
+pub(crate) fn from_text(from_ms: i64) -> String {
+    let day = chrono::DateTime::from_timestamp_millis(from_ms)
+        .map_or_else(String::new, |d| d.format("%d/%m/%Y").to_string());
+    format!(
+        "Histórico com começo fixo em {day} (todo o histórico do Yahoo, cortado nessa data), em vez dos últimos 10 anos."
+    )
+}
+
+/// The candles that start at or after `from_ms`.
+pub(crate) fn cut_before(bars: Vec<Bar>, from_ms: i64) -> Vec<Bar> {
+    bars.into_iter()
+        .filter(|b| b.open_time_ms >= from_ms)
+        .collect()
+}
+
+/// [`load_all`] with a fixed start (see [`chart_from`]).
+pub(crate) async fn load_all_from(
+    items: &[Item],
+    now_ms: i64,
+    from_ms: Option<i64>,
+) -> Vec<Loaded> {
     let mut out = Vec::new();
     for item in items {
-        let daily = fetch_chart(&item.symbol, Interval::Day, now_ms).await;
+        let daily = chart_from(&item.symbol, Interval::Day, now_ms, from_ms).await;
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-        let weekly = fetch_chart(&item.symbol, Interval::Week, now_ms).await;
+        let weekly = chart_from(&item.symbol, Interval::Week, now_ms, from_ms).await;
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         match (daily, weekly) {
             (Ok(daily), Ok(weekly)) if daily.len() > 2 && weekly.len() > 2 => {
@@ -666,6 +709,26 @@ fn empty_chart() -> Chart {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_fixed_start_keeps_candles_from_that_day_on() {
+        let bars: Vec<Bar> = (0..5)
+            .map(|d| Bar {
+                open_time_ms: d * 100,
+                open: 1.0,
+                high: 1.0,
+                low: 1.0,
+                close: 1.0,
+                volume: 0.0,
+            })
+            .collect();
+        let kept = cut_before(bars, 200);
+        assert_eq!(
+            kept.iter().map(|b| b.open_time_ms).collect::<Vec<_>>(),
+            vec![200, 300, 400]
+        );
+        assert!(from_text(1_451_606_400_000).contains("01/01/2016"));
+    }
 
     #[test]
     fn watchlist_skips_comments_and_bad_symbols() {
