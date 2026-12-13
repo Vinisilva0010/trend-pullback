@@ -3,3 +3,8 @@
 /reports
 .env
 *.log
+
+# Python environment of the meta-labeling research
+research/.venv/
+__pycache__/
+.pytest_cache/
