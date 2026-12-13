@@ -65,6 +65,7 @@ use tp_data::universe::{
 mod book_study;
 mod capitulation_live;
 mod capitulation_study;
+mod crypto_context_study;
 mod crypto_study;
 mod cycle_view;
 mod dashboard;
@@ -211,6 +212,9 @@ enum Command {
         #[arg(long, value_parser = parse_from_date)]
         from: Option<i64>,
     },
+    /// The daily crypto trap buy split by BTC trend, Fear & Greed, BTC
+    /// funding and the coin's volatility on the signal day.
+    CryptoContextStudy,
     /// Counts of the news history kept by `tp alerts` in `data/live/news/`.
     NewsArchive,
     /// The paper book of the daily stock trap replayed with its rules and
@@ -424,6 +428,9 @@ async fn main() -> ExitCode {
         Command::TrendStudy => trend_study::cmd_trend_study(&cli.data_dir).await,
         Command::IpoStudy => ipo::cmd_ipo_study(&cli.data_dir).await,
         Command::RefineStudy { from } => refine_study::cmd_refine_study(&cli.data_dir, from).await,
+        Command::CryptoContextStudy => {
+            crypto_context_study::cmd_crypto_context_study(&cli.data_dir).await
+        }
         Command::NewsArchive => {
             news_archive::cmd_news_archive(&cli.data_dir);
             Ok(ExitCode::SUCCESS)
