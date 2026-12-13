@@ -505,6 +505,9 @@ pub async fn cmd_markets(data_dir: &Path, dry_run: bool, notify: bool) -> CliRes
         );
     }
     let found = stock_trades::run(&stocks, now, &sent, &mut books, &risks);
+    if !first_run && let Err(e) = crate::execution_log::append_plans(&live_dir, now, &found.plans) {
+        eprintln!("warning: {}: {e}", crate::execution_log::FILE);
+    }
     let mut events = Vec::new();
     for (name, stage) in found.stages {
         if first_run && !stage.key.ends_with("|sinal") {

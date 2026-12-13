@@ -198,7 +198,61 @@ fn exits(w: &Watched, bars: &[tp_core::intraday::Bar], price: f64, out: &mut Vec
     });
 }
 
+/// The trigger alert of a daily trap: do not buy during this session; the
+/// plan for the next open (`tp execution-study`).
+fn daily_entry_text(
+    w: &Watched,
+    at_ms: i64,
+    price: f64,
+    delay_min: i64,
+    account: Account,
+) -> String {
+    let mut text = format!(
+        "{} (gráfico diário): PASSOU DO GATILHO {} às {}. Preço agora {} ({} do gatilho",
+        w.name,
+        fmt_pt(w.trigger),
+        when(at_ms),
+        fmt_pt(price),
+        pct_pt(change_pct(w.trigger, price))
+    );
+    if delay_min > 0 {
+        let _ = write!(text, "; a fonte tem {delay_min} min de atraso");
+    }
+    text.push_str(").");
+    let limit = crate::stock_trades::buy_limit(w.trigger, w.stop);
+    let _ = write!(
+        text,
+        "\nNÃO COMPRE HOJE. No teste com histórico desde 2016, comprar no meio do dia que passou do gatilho apagou a vantagem (-0,02R por trade); esperar a abertura seguinte e pagar no máximo o gatilho mais metade do risco deu +0,34R e +0,35R.\nO que fazer: se o dia fechar sem bater o stop {} nem o alvo {}, deixe antes da abertura de amanhã uma ordem limitada de compra a {}. Se a ação abrir acima disso, a ordem não executa e não há nada a fazer. O aviso de fechamento confirma o plano.",
+        fmt_pt(w.stop),
+        fmt_pt(w.target),
+        fmt_pt(limit)
+    );
+    let n = shares(account.value(), limit, w.stop);
+    if n == 0 {
+        let _ = write!(
+            text,
+            "\nCom {}, uma ação passa do limite por trade (um terço da conta).",
+            account.label()
+        );
+    } else {
+        #[allow(clippy::cast_precision_loss)] // share counts are small
+        let count = n as f64;
+        let _ = write!(
+            text,
+            "\nQuantidade para a ordem: {n} {} (cerca de {} no preço limite), perde {} se bater o stop. Conta: {}, risco de 2%.",
+            if n == 1 { "ação" } else { "ações" },
+            money_pt(count * limit),
+            money_pt(count * (limit - w.stop)),
+            account.label()
+        );
+    }
+    text
+}
+
 fn entry_text(w: &Watched, at_ms: i64, price: f64, delay_min: i64, account: Account) -> String {
+    if w.tf == "1d" {
+        return daily_entry_text(w, at_ms, price, delay_min, account);
+    }
     let mut text = format!(
         "{} (gráfico {}): PASSOU DO GATILHO {} às {}. Hora de decidir a compra.\nPreço agora {} ({} do gatilho",
         w.name,
@@ -438,8 +492,16 @@ mod tests {
             "{}",
             a[0].message
         );
+        // Daily trap: no buy today; the order for the next open is sized at
+        // the limit (100 + 2.5), 2% of 3,000 over a 7.5 risk is 8 shares.
+        assert!(a[0].message.contains("NÃO COMPRE HOJE"), "{}", a[0].message);
         assert!(
-            a[0].message.contains("Quantidade: 9 ações"),
+            a[0].message.contains("ordem limitada de compra a 102,50"),
+            "{}",
+            a[0].message
+        );
+        assert!(
+            a[0].message.contains("Quantidade para a ordem: 8 ações"),
             "{}",
             a[0].message
         );
@@ -449,7 +511,11 @@ mod tests {
 
     #[test]
     fn a_late_entry_is_flagged() {
-        let w = watched("sinal");
+        // Other charts keep the buy-now text.
+        let w = Watched {
+            tf: "1w".to_owned(),
+            ..watched("sinal")
+        };
         let d = data(vec![bar(2000, 106.0, 99.0)], 106.0);
         let a = alerts_for(&w, &d, &BTreeSet::new(), Account::Paper(2200.0));
         assert!(a[0].message.contains("já correu"), "{}", a[0].message);

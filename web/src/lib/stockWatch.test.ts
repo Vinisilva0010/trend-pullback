@@ -30,12 +30,16 @@ describe("stock watch", () => {
     expect(a).toHaveLength(1);
     expect(a[0]!.key).toBe("AAPL|1d|trap|long|0|gatilho");
     expect(a[0]!.message).toContain("PASSOU DO GATILHO");
-    expect(a[0]!.message).toContain("Quantidade: 9 ações");
+    // Daily trap: no buy today; the next-open order is sized at the limit 102.5.
+    expect(a[0]!.message).toContain("NÃO COMPRE HOJE");
+    expect(a[0]!.message).toContain("ordem limitada de compra a");
+    expect(a[0]!.message).toContain("Quantidade para a ordem: 8 ações");
     expect(alertsFor(watched("sinal"), d, new Set([a[0]!.key]), real)).toHaveLength(0);
   });
 
   it("flags a late entry and ignores a break after the deadline", () => {
-    const late = alertsFor(watched("sinal"), { bars: [bar(2000, 106, 99)], price: 106, delayMin: 0 }, new Set(), paper);
+    // Other charts keep the buy-now text.
+    const late = alertsFor({ ...watched("sinal"), tf: "1w" }, { bars: [bar(2000, 106, 99)], price: 106, delayMin: 0 }, new Set(), paper);
     expect(late[0]!.message).toContain("já correu");
     expect(alertsFor(watched("sinal"), { bars: [bar(2000, 99, 97), bar(12_000, 105, 99)], price: 104, delayMin: 0 }, new Set(), paper)).toHaveLength(0);
   });

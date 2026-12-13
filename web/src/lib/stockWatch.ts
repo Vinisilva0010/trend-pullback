@@ -28,6 +28,9 @@ export type Account = { value: number; real: boolean };
 export type WatchAlert = { key: string; message: string };
 
 const RISK = 0.02;
+/** Buying a daily trap by hand: the next open, at most the trigger plus half the risk (tp execution-study). */
+const LIMIT_RISK = 0.5;
+export const buyLimit = (trigger: number, stop: number) => trigger + LIMIT_RISK * (trigger - stop);
 const POSITION_CAP = 1 / 3;
 /** Below this reward to risk, buying late is outside what the test covered. */
 const LATE_RR = 1.5;
@@ -78,7 +81,22 @@ function accountLabel(a: Account): string {
     : `o saldo da conta fictícia, ${money(a.value)} (para usar o teu saldo real, coloque STOCK_ACCOUNT_USD na Vercel)`;
 }
 
+/** Daily trap: do not buy during this session; the plan for the next open (same text as stock_watch.rs). */
+function dailyEntryText(w: Watched, atMs: number, last: number, delayMin: number, account: Account): string {
+  const limit = buyLimit(w.trigger, w.stop);
+  let text = `${w.name} (gráfico diário): PASSOU DO GATILHO ${price(w.trigger)} em ${when(atMs)}. Preço agora ${price(last)} (${pct(change(w.trigger, last))} do gatilho${delayMin > 0 ? `; a fonte tem ${delayMin} min de atraso` : ""}).`;
+  text += `\nNÃO COMPRE HOJE. No teste com histórico desde 2016, comprar no meio do dia que passou do gatilho apagou a vantagem (-0,02R por trade); esperar a abertura seguinte e pagar no máximo o gatilho mais metade do risco deu +0,34R e +0,35R.`;
+  text += `\nO que fazer: se o dia fechar sem bater o stop ${price(w.stop)} nem o alvo ${price(w.target)}, deixe antes da abertura de amanhã uma ordem limitada de compra a ${price(limit)}. Se a ação abrir acima disso, a ordem não executa e não há nada a fazer. O aviso de fechamento confirma o plano.`;
+  const n = shares(account.value, limit, w.stop);
+  text +=
+    n === 0
+      ? `\nCom ${accountLabel(account)}, uma ação passa do limite por trade (um terço da conta).`
+      : `\nQuantidade para a ordem: ${n} ${n === 1 ? "ação" : "ações"} (cerca de ${money(n * limit)} no preço limite), perde ${money(n * (limit - w.stop))} se bater o stop. Conta: ${accountLabel(account)}, risco de 2%.`;
+  return text;
+}
+
 function entryText(w: Watched, atMs: number, last: number, delayMin: number, account: Account): string {
+  if (w.tf === "1d") return dailyEntryText(w, atMs, last, delayMin, account);
   let text = `${w.name} (gráfico ${chart(w.tf)}): PASSOU DO GATILHO ${price(w.trigger)} em ${when(atMs)}. Hora de decidir a compra.\nPreço agora ${price(last)} (${pct(change(w.trigger, last))} do gatilho${delayMin > 0 ? `; a fonte tem ${delayMin} min de atraso` : ""}).`;
   if (last <= w.stop) return `${text}\nJá voltou para o stop ${price(w.stop)} ou abaixo: não entrar.`;
   const rr = (w.target - last) / (last - w.stop);
