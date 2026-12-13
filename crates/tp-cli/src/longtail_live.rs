@@ -356,6 +356,7 @@ pub fn run(
             pick: &pick,
             note: &note,
             role_line: Some(&role_line),
+            entry_note: None,
         };
         let (stages, rows) = stage_alerts_with(
             &coin.id,

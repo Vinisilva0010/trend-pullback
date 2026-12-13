@@ -14,7 +14,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use tp_core::stormer::{Exit, Pattern, Side, Signal};
+use tp_core::stormer::{Exit, Pattern, Side, Signal, Trade};
+
+use super::fmt_pt;
 
 use crate::risk::{Risks, open_trades};
 use crate::smc_live::{Books, TradeRow};
@@ -51,6 +53,73 @@ pub fn role(tf: &str, pattern: Pattern, side: Side, with_trend: bool) -> Option<
 /// +0.40R against +0.08R and +0.03R). It was the only condition of seven
 /// that passed, and nothing passed on the weekly trap.
 const WIDE_STOP_ATRS: f64 = 1.5;
+
+/// Buying by hand waits for the next day's open and pays at most the
+/// trigger plus this share of the signal's risk (`tp execution-study`, 13
+/// Dec 2026: buying half way up the entry day lost the edge, -0.02R a trade;
+/// the next open up to 0.5 R above the trigger made +0.34R and +0.35R).
+pub const LIMIT_RISK: f64 = 0.5;
+
+/// The highest price to pay for a daily trap buy made by hand.
+#[must_use]
+pub fn buy_limit(trigger: f64, stop: f64) -> f64 {
+    trigger + LIMIT_RISK * (trigger - stop)
+}
+
+/// A daily trap trade that can still be bought by hand at the next open:
+/// the entry day closed without touching the stop or the target, and it is
+/// the last closed candle. Returns (trigger, limit).
+fn next_open_plan(c: &Chart, t: &Trade) -> Option<(f64, f64)> {
+    if c.tf != "1d" || t.pattern != Pattern::Trap || t.side != Side::Long {
+        return None;
+    }
+    let trigger = c.bars.get(t.signal_index)?.high;
+    let day = c.bars.get(t.entry_index)?;
+    (t.entry_index + 1 == c.bars.len() && day.low > t.stop && day.high < t.target)
+        .then(|| (trigger, buy_limit(trigger, t.stop)))
+}
+
+/// The "ENTROU" line on how to buy a daily trap trade by hand.
+fn hand_entry(symbol: &str, c: &Chart, t: &Trade) -> Option<String> {
+    if c.tf != "1d" || t.pattern != Pattern::Trap || t.side != Side::Long {
+        return None;
+    }
+    let day = c.bars.get(t.entry_index)?;
+    let head = "PARA COMPRAR À MÃO: não compre no meio do dia em que o preço passou do gatilho; no teste com histórico desde 2016 isso apagou a vantagem.";
+    if day.low <= t.stop {
+        return Some(format!(
+            "{head} Hoje o preço também bateu no stop {}: não compre.",
+            fmt_pt(t.stop)
+        ));
+    }
+    if day.high >= t.target {
+        return Some(format!(
+            "{head} Hoje o preço já chegou no alvo {}: não compre.",
+            fmt_pt(t.target)
+        ));
+    }
+    let trigger = c.bars.get(t.signal_index)?.high;
+    let limit = buy_limit(trigger, t.stop);
+    if let Some(next) = c.bars.get(t.entry_index + 1) {
+        return Some(format!(
+            "{head} A abertura seguinte já passou: abriu a {}, {} do limite de {}.",
+            fmt_pt(next.open),
+            if next.open <= limit {
+                "dentro"
+            } else {
+                "acima"
+            },
+            fmt_pt(limit)
+        ));
+    }
+    Some(format!(
+        "{head} Antes da próxima abertura, deixe uma ordem limitada de compra a {} (gatilho {} mais metade do risco). Se a ação abrir acima disso, a ordem não executa e não há nada a fazer. Stop {} e alvo {} continuam os do sinal. Depois de comprar, registre o preço pago: tp fill {symbol} PREÇO.",
+        fmt_pt(limit),
+        fmt_pt(trigger),
+        fmt_pt(t.stop),
+        fmt_pt(t.target)
+    ))
+}
 
 /// The line a daily trap signal gets about its strength.
 fn strength_note(c: &Chart, s: &Signal) -> Option<String> {
@@ -184,6 +253,20 @@ pub struct Run {
     pub keys: Vec<String>,
     /// Signals and open trades for the intraday watch.
     pub watch: Vec<Watched>,
+    /// Daily trap trades to buy by hand at the next open, for the
+    /// execution log.
+    pub plans: Vec<Plan>,
+}
+
+/// A buy to make by hand at the next open.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plan {
+    pub key: String,
+    pub symbol: String,
+    pub trigger: f64,
+    pub stop: f64,
+    pub target: f64,
+    pub limit: f64,
 }
 
 /// Signals still waiting for their trigger and trades still open, for the
@@ -258,6 +341,7 @@ pub fn run(
         rows: Vec::new(),
         keys: Vec::new(),
         watch: watch_list(stocks, &chosen, now_ms),
+        plans: Vec::new(),
     };
     let open = open_trades(&out.watch);
     for s in stocks {
@@ -278,10 +362,33 @@ pub fn run(
             pick: &pick,
             note: &note,
             role_line: None,
+            entry_note: Some(&|c: &Chart, t: &Trade| hand_entry(s.symbol, c, t)),
         };
         let (stages, rows) =
             stage_alerts_with(s.symbol, s.name, s.charts, now_ms, sent, books, &follow);
         out.keys.extend(stages.iter().map(|a| a.key.clone()));
+        for a in &stages {
+            let Some(base) = a.key.strip_suffix("|entrou") else {
+                continue;
+            };
+            for c in s.charts {
+                for t in &c.trades {
+                    if key(s.symbol, c, t.pattern, t.side, t.signal_index) != base {
+                        continue;
+                    }
+                    if let Some((trigger, limit)) = next_open_plan(c, t) {
+                        out.plans.push(Plan {
+                            key: base.to_owned(),
+                            symbol: s.symbol.to_owned(),
+                            trigger,
+                            stop: t.stop,
+                            target: t.target,
+                            limit,
+                        });
+                    }
+                }
+            }
+        }
         out.stages
             .extend(stages.into_iter().map(|a| (s.name.to_owned(), a)));
         out.rows.extend(rows);
@@ -523,6 +630,91 @@ mod tests {
             .find(|a| a.key.ends_with("|saiu"))
             .unwrap();
         assert!(exit.notify);
+    }
+
+    #[test]
+    fn the_entry_says_to_buy_at_the_next_open_with_a_limit() {
+        // Trigger 121 (the signal's high), stop 114: limit 121 + 3.5.
+        let mut a = trap(0.0);
+        a.push(bar(131, 120.0, 121.5, 118.0, 121.0));
+        let now = a.last().unwrap().open_time_ms + DAY_MS + 60_000;
+        let ca = chart(a.clone());
+        let r = run(
+            &[stock("AAA", &ca)],
+            now,
+            &BTreeSet::new(),
+            &mut books(),
+            &Risks::default(),
+        );
+        let entry = r
+            .stages
+            .iter()
+            .map(|(_, s)| s)
+            .find(|s| s.key.ends_with("|entrou"))
+            .unwrap();
+        assert!(
+            entry.message.contains("PARA COMPRAR À MÃO"),
+            "{}",
+            entry.message
+        );
+        assert!(
+            entry.message.contains("ordem limitada de compra a 124,50"),
+            "{}",
+            entry.message
+        );
+        assert!(
+            entry.message.contains("tp fill AAA PREÇO"),
+            "{}",
+            entry.message
+        );
+        assert_eq!(r.plans.len(), 1);
+        assert_eq!(r.plans[0].limit, 124.5);
+        assert_eq!(r.plans[0].trigger, 121.0);
+        // The next day already happened: no plan, and it says how it opened.
+        a.push(bar(132, 126.0, 127.0, 125.0, 126.0));
+        let ca = chart(a);
+        let r = run(
+            &[stock("AAA", &ca)],
+            now + DAY_MS,
+            &BTreeSet::new(),
+            &mut books(),
+            &Risks::default(),
+        );
+        assert!(r.plans.is_empty());
+        let entry = r
+            .stages
+            .iter()
+            .map(|(_, s)| s)
+            .find(|s| s.key.ends_with("|entrou"))
+            .unwrap();
+        assert!(
+            entry.message.contains("acima do limite de 124,50"),
+            "{}",
+            entry.message
+        );
+    }
+
+    #[test]
+    fn no_hand_buy_after_a_stop_on_the_entry_day() {
+        let mut a = trap(0.0);
+        a.push(bar(131, 120.0, 121.5, 113.0, 115.0));
+        let now = a.last().unwrap().open_time_ms + DAY_MS + 60_000;
+        let ca = chart(a);
+        let r = run(
+            &[stock("AAA", &ca)],
+            now,
+            &BTreeSet::new(),
+            &mut books(),
+            &Risks::default(),
+        );
+        assert!(r.plans.is_empty());
+        let entry = r
+            .stages
+            .iter()
+            .map(|(_, s)| s)
+            .find(|s| s.key.ends_with("|entrou"))
+            .unwrap();
+        assert!(entry.message.contains("bateu no stop"), "{}", entry.message);
     }
 
     #[test]

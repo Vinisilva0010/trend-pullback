@@ -300,7 +300,13 @@ pub struct Follow<'a> {
     /// default one (the ten-year tests of the main coins and stocks) does
     /// not fit.
     pub role_line: Option<&'a dyn Fn(Role) -> String>,
+    /// An extra line for the "ENTROU" message of a trade (how to buy it by
+    /// hand), when there is one.
+    pub entry_note: Option<&'a EntryNote<'a>>,
 }
+
+/// See [`Follow::entry_note`].
+pub type EntryNote<'a> = dyn Fn(&Chart, &Trade) -> Option<String> + 'a;
 
 /// New stages for one coin, and the closed trades for the paper book
 /// (which `books` is updated with).
@@ -329,6 +335,7 @@ pub fn stage_alerts(
         pick: &pick,
         note: &|_, _| None,
         role_line: None,
+        entry_note: None,
     };
     stage_alerts_with(
         asset,
@@ -490,6 +497,9 @@ pub fn stage_alerts_with(
                         );
                     }
                     Pick::None => {}
+                }
+                if let Some(line) = follow.entry_note.and_then(|f| f(c, t)) {
+                    let _ = write!(text, "\n{line}");
                 }
                 out.push(StageAlert {
                     key: k_in,

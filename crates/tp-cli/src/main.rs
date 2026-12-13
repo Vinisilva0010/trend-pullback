@@ -68,6 +68,7 @@ mod crypto_study;
 mod cycle_view;
 mod dashboard;
 mod day_study;
+mod execution_log;
 mod execution_study;
 mod ipo;
 mod longtail;
@@ -208,6 +209,11 @@ enum Command {
         #[arg(long, value_parser = parse_from_date)]
         from: Option<i64>,
     },
+    /// Record the price paid for a daily trap buy made by hand (the latest
+    /// planned buy of SYMBOL without a price).
+    Fill { symbol: String, price: f64 },
+    /// What the daily trap buys made by hand cost against their plans.
+    Fills,
     /// How much of the daily stock trap's edge is left with late buys
     /// (same day later, next day's open, with a "not above X" rule).
     ExecutionStudy {
@@ -407,6 +413,11 @@ async fn main() -> ExitCode {
         Command::TrendStudy => trend_study::cmd_trend_study(&cli.data_dir).await,
         Command::IpoStudy => ipo::cmd_ipo_study(&cli.data_dir).await,
         Command::RefineStudy { from } => refine_study::cmd_refine_study(&cli.data_dir, from).await,
+        Command::Fill { symbol, price } => execution_log::cmd_fill(&cli.data_dir, &symbol, price),
+        Command::Fills => {
+            execution_log::cmd_fills(&cli.data_dir);
+            Ok(ExitCode::SUCCESS)
+        }
         Command::ExecutionStudy { from } => execution_study::cmd_execution_study(from).await,
         Command::SignalsExport { dry_run, from } => {
             signals_export::cmd_signals_export(&cli.data_dir, dry_run, from).await

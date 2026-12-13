@@ -80,7 +80,20 @@ the stop or the target, buy at the next open with a limit order at the
 trigger plus 0.5 R. Four attempts, all reported. Changing the alerts to say
 this is a separate decision for Vi.
 
-## Part B (after approval)
+## What changed in the alerts (Vi's decision, 13 Dec 2026)
 
-A log, per real daily signal: trigger, price when the alert went out and,
-when Vi buys, the price paid. A separate file, no alert changes.
+Daily trap buys made by hand follow the result: the intraday trigger alert
+(computer and cloud watch) now says not to buy that day and gives the limit
+order for the next open (trigger plus 0.5 R), with the share count sized at
+the limit. The "ENTROU" alert after the close repeats the plan, or says not
+to buy when the entry day touched the stop or the target, or how the next
+open went when the alert comes late. The paper book is unchanged: it still
+follows the setup as tested.
+
+## Part B: the execution log
+
+After each close, `tp markets` writes a `plano` line per daily trap trade
+still buyable at the next open (`data/live/stock_execution.csv`: trigger,
+stop, target, limit). `tp fill SYMBOL PRICE` adds the price paid, and
+`tp fills` shows the mean paid above the trigger in R and the buys above
+the limit, against the +0.34R and +0.35R of the test.
