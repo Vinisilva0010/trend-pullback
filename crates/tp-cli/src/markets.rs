@@ -107,11 +107,46 @@ pub(crate) async fn chart_from(
 ) -> Result<Vec<Bar>, tp_data::yahoo::YahooError> {
     match from_ms {
         None => fetch_chart(symbol, interval, now_ms).await,
-        Some(from) => Ok(cut_before(
-            tp_data::yahoo::fetch_chart_max(symbol, interval, now_ms).await?,
-            from,
-        )),
+        Some(from) => {
+            let bars = cut_before(
+                tp_data::yahoo::fetch_chart_since(symbol, interval, from, now_ms).await?,
+                from,
+            );
+            check_spacing(&bars, interval)
+                .map_err(|e| tp_data::yahoo::YahooError::Format(format!("{symbol}: {e}")))?;
+            Ok(bars)
+        }
     }
+}
+
+/// Refuses a history whose candles are too far apart for its interval (a
+/// thinned answer would quietly change every study).
+pub(crate) fn check_spacing(bars: &[Bar], interval: Interval) -> Result<(), String> {
+    if bars.len() < 3 {
+        return Ok(());
+    }
+    let mut gaps: Vec<i64> = bars
+        .windows(2)
+        .map(|w| w[1].open_time_ms - w[0].open_time_ms)
+        .collect();
+    gaps.sort_unstable();
+    let median = gaps[gaps.len() / 2];
+    let day = 24 * 3600 * 1000;
+    let limit = match interval {
+        Interval::Day => 4 * day,
+        Interval::Week => 10 * day,
+    };
+    if median > limit {
+        return Err(format!(
+            "o Yahoo devolveu candles a cada {} dias em média, não {}",
+            median / day,
+            match interval {
+                Interval::Day => "diários",
+                Interval::Week => "semanais",
+            }
+        ));
+    }
+    Ok(())
 }
 
 /// The line a study prints when its history has a fixed start.
@@ -728,6 +763,23 @@ mod tests {
             vec![200, 300, 400]
         );
         assert!(from_text(1_451_606_400_000).contains("01/01/2016"));
+        let day = 24 * 3600 * 1000;
+        let every = |step: i64| -> Vec<Bar> {
+            (0..10)
+                .map(|i| Bar {
+                    open_time_ms: i * step,
+                    open: 1.0,
+                    high: 1.0,
+                    low: 1.0,
+                    close: 1.0,
+                    volume: 0.0,
+                })
+                .collect()
+        };
+        assert!(check_spacing(&every(day), Interval::Day).is_ok());
+        assert!(check_spacing(&every(30 * day), Interval::Day).is_err());
+        assert!(check_spacing(&every(7 * day), Interval::Week).is_ok());
+        assert!(check_spacing(&every(90 * day), Interval::Week).is_err());
     }
 
     #[test]
@@ -747,9 +799,10 @@ mod tests {
 
     #[test]
     fn roles_follow_the_stock_study() {
+        // Below its base on the fixed history from 2016: dashboard only.
         assert_eq!(
             market_role("EUA", "1w", Pattern::Trap, Side::Long, false),
-            Some(Role::Candidate)
+            Some(Role::Info)
         );
         assert_eq!(
             market_role("EUA", "1d", Pattern::Trap, Side::Long, true),

@@ -1,0 +1,52 @@
+Meta-labeling: um modelo pequeno estima a chance de cada sinal terminar positivo, com números conhecidos no fechamento do candle do sinal. O sinal continua vindo das regras; o modelo só diz quais manter.
+Validação em blocos de tempo (treina só com trades já encerrados antes de cada bloco, com folga de 30 dias no diário e 12 semanas no semanal). Mantém o sinal quando a chance prevista é pelo menos a taxa de acerto do treino. Regras escritas antes em research/meta-labeling.md.
+
+Trap de compra no diário, a favor da tendência: 588 trades até out/2024 e 159 depois; 14 números por sinal.
+  Tentativa 1: Regressão logística.
+   Até out/2024: 490 trades fora da amostra, média +0,12R.
+      O modelo manteve 232 (47%): média +0,09R. Cortou 258: média +0,16R. Base com o mesmo peso: +0,08R.
+      Erro da chance prevista (Brier, menor é melhor): modelo 0.2780, constante 0.2510.
+      chance prevista média 24%, acertou 48% (98 trades)
+      chance prevista média 40%, acertou 45% (98 trades)
+      chance prevista média 48%, acertou 46% (98 trades)
+      chance prevista média 56%, acertou 37% (98 trades)
+      chance prevista média 72%, acertou 47% (98 trades)
+      Regras: melhor que todos: NÃO; melhor que os cortados: NÃO; pelo menos 30 trades mantidos: sim; acima da base: sim; chance melhor que a constante (Brier): NÃO.
+   Veredito: NÃO passou até out/2024: o setup fica como está, sem abrir o período depois.
+  Tentativa 2: LightGBM raso.
+   Até out/2024: 490 trades fora da amostra, média +0,12R.
+      O modelo manteve 199 (40%): média +0,08R. Cortou 291: média +0,15R. Base com o mesmo peso: +0,07R.
+      Erro da chance prevista (Brier, menor é melhor): modelo 0.2755, constante 0.2510.
+      chance prevista média 26%, acertou 42% (98 trades)
+      chance prevista média 38%, acertou 48% (98 trades)
+      chance prevista média 47%, acertou 41% (98 trades)
+      chance prevista média 57%, acertou 48% (98 trades)
+      chance prevista média 75%, acertou 44% (98 trades)
+      Regras: melhor que todos: NÃO; melhor que os cortados: NÃO; pelo menos 30 trades mantidos: sim; acima da base: sim; chance melhor que a constante (Brier): NÃO.
+   Veredito: NÃO passou até out/2024: o setup fica como está, sem abrir o período depois.
+
+Trap de compra no semanal: 1019 trades até out/2024 e 248 depois; 12 números por sinal.
+  Tentativa 3: Regressão logística.
+   Até out/2024: 849 trades fora da amostra, média +0,20R.
+      O modelo manteve 485 (57%): média +0,13R. Cortou 364: média +0,29R. Base com o mesmo peso: +0,25R.
+      Erro da chance prevista (Brier, menor é melhor): modelo 0.3040, constante 0.2544.
+      chance prevista média 27%, acertou 50% (170 trades)
+      chance prevista média 42%, acertou 46% (170 trades)
+      chance prevista média 50%, acertou 45% (170 trades)
+      chance prevista média 61%, acertou 50% (170 trades)
+      chance prevista média 78%, acertou 35% (169 trades)
+      Regras: melhor que todos: NÃO; melhor que os cortados: NÃO; pelo menos 30 trades mantidos: sim; acima da base: NÃO; chance melhor que a constante (Brier): NÃO.
+   Veredito: NÃO passou até out/2024: o setup fica como está, sem abrir o período depois.
+  Tentativa 4: LightGBM raso.
+   Até out/2024: 849 trades fora da amostra, média +0,20R.
+      O modelo manteve 433 (51%): média +0,13R. Cortou 416: média +0,28R. Base com o mesmo peso: +0,24R.
+      Erro da chance prevista (Brier, menor é melhor): modelo 0.3098, constante 0.2544.
+      chance prevista média 23%, acertou 46% (170 trades)
+      chance prevista média 37%, acertou 49% (170 trades)
+      chance prevista média 49%, acertou 46% (170 trades)
+      chance prevista média 63%, acertou 49% (170 trades)
+      chance prevista média 83%, acertou 35% (169 trades)
+      Regras: melhor que todos: NÃO; melhor que os cortados: NÃO; pelo menos 30 trades mantidos: sim; acima da base: NÃO; chance melhor que a constante (Brier): NÃO.
+   Veredito: NÃO passou até out/2024: o setup fica como está, sem abrir o período depois.
+
+Tentativas feitas: 4 (no máximo 2 por setup, como escrito antes).

@@ -1,7 +1,11 @@
-//! Paper trades on US stocks with the two Stormer setups that beat the
-//! any-day base on 84 US stocks and ETFs over ten years (`tp market-study
-//! --universe`): the daily trap buy with the trend (8 and 80 day averages)
-//! and the weekly trap buy. About 3.6 signals a week together.
+//! Paper trades on US stocks with the Stormer setup that beat the any-day
+//! base on 84 US stocks and ETFs: the daily trap buy with the trend (8 and
+//! 80 day averages), about 1.4 signals a week. The weekly trap buy passed
+//! the first ten-year test but not the fixed history from 2016 (13 Dec 2026,
+//! `research/meta-labeling.md`): +0.22R a trade until Oct 2024 against
+//! +0.24R for entering on any week. It is shown on the dashboard only, with
+//! no alert and no new book trade; weekly trades already in the book are
+//! followed until they close.
 //!
 //! Every stage goes to Telegram and the phone. The paper book takes at most
 //! one new trade a day (the daily setup first, then the weekly one, then the
@@ -35,7 +39,8 @@ const IN_BOOK: &str = "|conta";
 pub fn role(tf: &str, pattern: Pattern, side: Side, with_trend: bool) -> Option<Role> {
     match (tf, pattern, side) {
         ("1d", Pattern::Trap, Side::Long) if with_trend => Some(Role::Candidate),
-        ("1w", Pattern::Trap, Side::Long) => Some(Role::Candidate),
+        // Did not beat its base on the fixed history: dashboard only.
+        ("1w", Pattern::Trap, Side::Long) => Some(Role::Info),
         _ => None,
     }
 }
@@ -78,6 +83,9 @@ struct Candidate {
     exit_ms: Option<i64>,
     /// Daily setup before weekly, then the list order.
     rank: (u8, usize),
+    /// Its setup alerts, so it may enter the book; the others only stay in
+    /// it when they entered before.
+    alerts: bool,
 }
 
 fn candidates(stocks: &[Stock], start_ms: i64) -> Vec<Candidate> {
@@ -85,9 +93,9 @@ fn candidates(stocks: &[Stock], start_ms: i64) -> Vec<Candidate> {
     for (n, s) in stocks.iter().enumerate() {
         for c in s.charts {
             for t in &c.trades {
-                if role(c.tf, t.pattern, t.side, t.with_trend).is_none() {
+                let Some(r) = role(c.tf, t.pattern, t.side, t.with_trend) else {
                     continue;
-                }
+                };
                 let entry_ms = c.close_ms(t.entry_index);
                 if entry_ms <= start_ms {
                     continue;
@@ -97,6 +105,7 @@ fn candidates(stocks: &[Stock], start_ms: i64) -> Vec<Candidate> {
                     entry_ms,
                     exit_ms: (t.how != Exit::Open).then(|| c.close_ms(t.exit_index)),
                     rank: (u8::from(c.tf != "1d"), n),
+                    alerts: r.alerts(),
                 });
             }
         }
@@ -143,7 +152,7 @@ fn picks(stocks: &[Stock], books: &Books, sent: &BTreeSet<String>) -> BTreeMap<S
         out.insert(key.to_owned(), Pick::In);
     }
     for c in &all {
-        if out.contains_key(&c.key) {
+        if out.contains_key(&c.key) || !c.alerts {
             continue;
         }
         let day = c.entry_ms.div_euclid(DAY_MS);
@@ -184,7 +193,7 @@ fn watch_list(stocks: &[Stock], chosen: &BTreeMap<String, Pick>, now_ms: i64) ->
     for s in stocks {
         for c in s.charts {
             for g in &c.signals {
-                if role(c.tf, g.pattern, g.side, g.with_trend).is_none()
+                if !role(c.tf, g.pattern, g.side, g.with_trend).is_some_and(Role::alerts)
                     || c.deadline_ms(g.signal_index) <= now_ms
                 {
                     continue;
@@ -204,12 +213,16 @@ fn watch_list(stocks: &[Stock], chosen: &BTreeMap<String, Pick>, now_ms: i64) ->
                 });
             }
             for t in &c.trades {
-                if t.how != Exit::Open || role(c.tf, t.pattern, t.side, t.with_trend).is_none() {
+                let Some(r) = role(c.tf, t.pattern, t.side, t.with_trend) else {
+                    continue;
+                };
+                let k = key(s.symbol, c, t.pattern, t.side, t.signal_index);
+                let in_book = chosen.get(&k) == Some(&Pick::In);
+                if t.how != Exit::Open || !(r.alerts() || in_book) {
                     continue;
                 }
-                let k = key(s.symbol, c, t.pattern, t.side, t.signal_index);
                 out.push(Watched {
-                    in_book: chosen.get(&k) == Some(&Pick::In),
+                    in_book,
                     key: k,
                     symbol: s.symbol.to_owned(),
                     name: s.name.to_owned(),
@@ -362,7 +375,7 @@ mod tests {
         assert_eq!(role("1d", Pattern::Trap, Side::Long, false), None);
         assert_eq!(
             role("1w", Pattern::Trap, Side::Long, false),
-            Some(Role::Candidate)
+            Some(Role::Info)
         );
         assert_eq!(role("1w", Pattern::Trap, Side::Short, true), None);
         assert_eq!(role("1d", Pattern::OneTwoThree, Side::Long, true), None);
@@ -448,6 +461,68 @@ mod tests {
                 .iter()
                 .any(|k| k.starts_with("BBB|") && k.ends_with("|conta"))
         );
+    }
+
+    /// [`trap`] as weekly candles, with the entry week and a week that
+    /// reaches the target (entry 121, stop 114, target 135).
+    fn weekly_trap_to_target() -> Vec<Chart> {
+        let mut bars = trap(0.0);
+        bars.push(bar(131, 120.0, 121.5, 118.0, 121.0));
+        bars.push(bar(132, 121.0, 136.0, 120.0, 135.0));
+        for b in &mut bars {
+            b.open_time_ms *= 7;
+        }
+        let d = scan(&bars, Params::with_max_hold(12));
+        vec![Chart {
+            weekdays_only: true,
+            ..Chart::round_the_clock("1w", 7 * DAY_MS, bars, d)
+        }]
+    }
+
+    #[test]
+    fn weekly_traps_no_longer_alert_or_enter_but_old_book_trades_close() {
+        let charts = weekly_trap_to_target();
+        let c = &charts[0];
+        let t = c
+            .trades
+            .iter()
+            .find(|t| t.pattern == Pattern::Trap && t.side == Side::Long)
+            .unwrap();
+        assert_eq!(t.how, Exit::Target);
+        let base = key("AAA", c, t.pattern, t.side, t.signal_index);
+        let now = c.bars.last().unwrap().open_time_ms + 7 * DAY_MS + 60_000;
+        // A new weekly trade: shown, never notified, never in the book.
+        let mut fresh = books();
+        let r = run(
+            &[stock("AAA", &charts)],
+            now,
+            &BTreeSet::new(),
+            &mut fresh,
+            &Risks::default(),
+        );
+        assert!(r.stages.iter().all(|(_, a)| !a.notify), "{:?}", r.keys);
+        assert!(!r.keys.iter().any(|k| k.ends_with(IN_BOOK)));
+        assert!(fresh.trades.is_empty());
+        // A weekly trade that entered the book before: it closes there.
+        let mut old = books();
+        let sent: BTreeSet<String> = [format!("{base}{IN_BOOK}")].into();
+        let r = run(
+            &[stock("AAA", &charts)],
+            now,
+            &sent,
+            &mut old,
+            &Risks::default(),
+        );
+        assert_eq!(r.rows.len(), 1);
+        assert_eq!(old.trades.len(), 1);
+        assert_eq!(old.trades[0].key, base);
+        let exit = r
+            .stages
+            .iter()
+            .map(|(_, a)| a)
+            .find(|a| a.key.ends_with("|saiu"))
+            .unwrap();
+        assert!(exit.notify);
     }
 
     #[test]

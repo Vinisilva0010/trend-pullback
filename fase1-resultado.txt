@@ -1,0 +1,27 @@
+== Informação: começo em 2015-01-01 ==
+S&P 500 no histórico: 3004 dias desde 02/01/2015.
+Exportação dos trades dos dois setups de ações que passaram, para a pesquisa de meta-labeling. Resultado em R já com custos; cada número é conhecido no fechamento do candle do sinal.
+Histórico com começo fixo em 01/01/2015 (todo o histórico do Yahoo, cortado nessa data), em vez dos últimos 10 anos.
+Trap de compra no diário, a favor da tendência: 807 trades. Até out/2024: +0,11R em 648 trades; depois: +0,16R em 159 trades (deve bater com o tp refine-study de hoje).
+   Trap de compra no diário, a favor da tendência: 807 trades (alvo 334, stop 441); média +0,12R por trade. Até out/2024: +0,11R em 648; de nov/2024 até hoje: +0,16R em 159. Cerca de 1,3 trades por semana. Base (entrar em qualquer dia com o mesmo stop): +0,05R até out/2024 e -0,09R depois. positivo e acima da base nos dois períodos, mas sem prova.
+Trap de compra no semanal: 1388 trades. Até out/2024: +0,23R em 1140 trades; depois: +0,16R em 248 trades (deve bater com o tp refine-study de hoje).
+   Trap de compra no semanal: 1388 trades (alvo 479, stop 706); média +0,21R por trade. Até out/2024: +0,23R em 1140; de nov/2024 até hoje: +0,16R em 248. Cerca de 2,3 trades por semana. Base (entrar em qualquer dia com o mesmo stop): +0,19R até out/2024 e +0,09R depois. GANHOU NOS DOIS PERÍODOS E GANHOU DA BASE.
+--dry-run: nada gravado (2195 linhas de trades, 152004 linhas de base).
+== Informação: começo em 2017-01-01 ==
+S&P 500 no histórico: 2500 dias desde 03/01/2017.
+Exportação dos trades dos dois setups de ações que passaram, para a pesquisa de meta-labeling. Resultado em R já com custos; cada número é conhecido no fechamento do candle do sinal.
+Histórico com começo fixo em 01/01/2017 (todo o histórico do Yahoo, cortado nessa data), em vez dos últimos 10 anos.
+Trap de compra no diário, a favor da tendência: 643 trades. Até out/2024: +0,11R em 484 trades; depois: +0,16R em 159 trades (deve bater com o tp refine-study de hoje).
+   Trap de compra no diário, a favor da tendência: 643 trades (alvo 266, stop 348); média +0,12R por trade. Até out/2024: +0,11R em 484; de nov/2024 até hoje: +0,16R em 159. Cerca de 1,3 trades por semana. Base (entrar em qualquer dia com o mesmo stop): +0,07R até out/2024 e -0,08R depois. positivo e acima da base nos dois períodos, mas sem prova.
+Trap de compra no semanal: 1176 trades. Até out/2024: +0,21R em 928 trades; depois: +0,16R em 248 trades (deve bater com o tp refine-study de hoje).
+   Trap de compra no semanal: 1176 trades (alvo 410, stop 612); média +0,20R por trade. Até out/2024: +0,21R em 928; de nov/2024 até hoje: +0,16R em 248. Cerca de 2,3 trades por semana. Base (entrar em qualquer dia com o mesmo stop): +0,21R até out/2024 e +0,09R depois. ganhou nos dois períodos, mas NÃO ganhou de entrar em qualquer dia.
+--dry-run: nada gravado (1819 linhas de trades, 126468 linhas de base).
+== Começo registrado antes: 2016-01-01 ==
+S&P 500 no histórico: 2752 dias desde 04/01/2016.
+Exportação dos trades dos dois setups de ações que passaram, para a pesquisa de meta-labeling. Resultado em R já com custos; cada número é conhecido no fechamento do candle do sinal.
+Histórico com começo fixo em 01/01/2016 (todo o histórico do Yahoo, cortado nessa data), em vez dos últimos 10 anos.
+Trap de compra no diário, a favor da tendência: 747 trades. Até out/2024: +0,18R em 588 trades; depois: +0,16R em 159 trades (deve bater com o tp refine-study de hoje).
+   Trap de compra no diário, a favor da tendência: 747 trades (alvo 322, stop 394); média +0,17R por trade. Até out/2024: +0,18R em 588; de nov/2024 até hoje: +0,16R em 159. Cerca de 1,4 trades por semana. Base (entrar em qualquer dia com o mesmo stop): +0,07R até out/2024 e -0,09R depois. GANHOU NOS DOIS PERÍODOS E GANHOU DA BASE.
+Trap de compra no semanal: 1267 trades. Até out/2024: +0,22R em 1019 trades; depois: +0,16R em 248 trades (deve bater com o tp refine-study de hoje).
+   Trap de compra no semanal: 1267 trades (alvo 437, stop 650); média +0,21R por trade. Até out/2024: +0,22R em 1019; de nov/2024 até hoje: +0,16R em 248. Cerca de 2,3 trades por semana. Base (entrar em qualquer dia com o mesmo stop): +0,24R até out/2024 e +0,08R depois. ganhou nos dois períodos, mas NÃO ganhou de entrar em qualquer dia.
+Gravados data/research/stock_signals.csv (2014 trades) e data/research/stock_base.csv (140824 entradas da base).

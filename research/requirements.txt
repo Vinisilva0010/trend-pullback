@@ -1,0 +1,8 @@
+# Phase 2 of the meta-labeling research (research/meta-labeling.md).
+# Install in a virtual environment inside the project:
+#   python3 -m venv research/.venv && research/.venv/bin/pip install -r research/requirements.txt
+numpy>=2.0
+pandas>=2.2
+scikit-learn>=1.5
+lightgbm>=4.5
+pytest>=8.0
