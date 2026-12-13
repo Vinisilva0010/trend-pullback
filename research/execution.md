@@ -51,6 +51,35 @@ What follows, written before the run:
   placed in advance at the trigger keeps it, and if the broker cannot do
   that, the setup is not worth trading by hand. The report says so plainly.
 
+## Part A results (13 Dec 2026, run from the session that wrote this)
+
+Full output: `execucao-resultado.txt` (2,752 S&P 500 days from 2016).
+
+- 1, as tested: +0.18R until Oct 2024 and +0.16R after, as in the export.
+- 2, late the same day: -0.02R and -0.07R. It does NOT survive: buying in
+  the middle of a rising entry day erases the edge.
+- 3, next day's open at any price: +0.25R in 510 trades and +0.24R in 143.
+  It survives.
+- 4, next open up to 0.25 R above the trigger: +0.37R in 286 and +0.50R in
+  77. It survives.
+- 5, next open up to 0.5 R above the trigger: +0.34R in 381 and +0.35R in
+  96. It survives.
+
+Measured in R of the risk planned at the signal (trigger to stop), so that
+a buy below the trigger does not look better only because of a smaller
+unit, 3, 4 and 5 still make +0.22R, +0.32R and +0.30R against +0.18R as
+tested. Where the gain comes from: the next-open buyer skips the trades
+that hit the stop on the entry day (the test counts a stop on that day even
+when the low may have come before the fill), and 244 of the buys are below
+the trigger.
+
+By the rule written above: 2 fails and 3 to 5 survive, with 5 (0.5 R)
+preferred over 4 for having more trades. The practical rule: do not buy
+during the entry day; after a day that crossed the trigger without reaching
+the stop or the target, buy at the next open with a limit order at the
+trigger plus 0.5 R. Four attempts, all reported. Changing the alerts to say
+this is a separate decision for Vi.
+
 ## Part B (after approval)
 
 A log, per real daily signal: trigger, price when the alert went out and,

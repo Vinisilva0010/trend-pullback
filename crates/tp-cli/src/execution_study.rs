@@ -22,7 +22,7 @@ use tp_core::intraday::Bar;
 use tp_core::stormer::{Exit, Params, Pattern, Side, Trade, follow};
 use tp_data::yahoo::Interval;
 
-use super::{CliResult, held_out_start};
+use super::{CliResult, count_f64, held_out_start, r_pt};
 use crate::markets;
 use crate::refine_study::{Chart, setup_hold, setup_trades};
 use crate::stormer_study::{Row, base_for, line};
@@ -102,6 +102,27 @@ pub(crate) fn late_trade(
     Some((start, (exit - entry) / risk - p.cost * entry / risk, how))
 }
 
+/// Diagnostics of a late buy that the pass rule does not use: the entry
+/// price and the result in R of the signal's planned risk (trigger to stop),
+/// so a buy below the trigger, with a smaller risk, does not look better
+/// only because its R is measured on a smaller unit.
+pub(crate) fn late_entry(bars: &[Bar], t: &Trade, late: Late) -> Option<f64> {
+    let k = t.entry_index;
+    match late {
+        Late::AsTested => Some(t.entry),
+        Late::HalfwayToHigh => Some(t.entry + 0.5 * (bars[k].high - t.entry)),
+        Late::NextOpen(_) => bars.get(k + 1).map(|b| b.open),
+    }
+}
+
+fn median(mut v: Vec<f64>) -> f64 {
+    if v.is_empty() {
+        return f64::NAN;
+    }
+    v.sort_by(f64::total_cmp);
+    v[v.len() / 2]
+}
+
 /// The verdict lines of every variant on the loaded stocks.
 pub(crate) fn report(loaded: &[markets::Loaded], split_ms: i64) -> Vec<String> {
     let p = Params::with_max_hold(setup_hold(false));
@@ -116,18 +137,33 @@ pub(crate) fn report(loaded: &[markets::Loaded], split_ms: i64) -> Vec<String> {
     let mut out = Vec::new();
     for (late, label) in VARIANTS {
         let mut rows: Vec<Row> = Vec::new();
+        // Result in planned R, and how many bought below the trigger.
+        let (mut planned, mut below) = (Vec::new(), 0_usize);
         for (trades, bars) in &sets {
             for t in trades {
                 if let Some((k, r, how)) = late_trade(bars, t, late, p) {
                     rows.push((bars[k].open_time_ms, r, how));
+                    let trigger = bars[t.signal_index].high;
+                    let entry = late_entry(bars, t, late).unwrap_or(trigger);
+                    let unit = trigger - t.stop;
+                    if unit > 0.0 {
+                        planned.push(r * (entry - t.stop) / unit);
+                    }
+                    if entry < trigger {
+                        below += 1;
+                    }
                 }
             }
         }
+        let rs: Vec<f64> = rows.iter().map(|r| r.1).collect();
         rows.sort_by_key(|r| r.0);
         let (text, ok) = line(label, &rows, split_ms, base);
+        let planned_mean = planned.iter().sum::<f64>() / count_f64(planned.len());
         out.push(format!(
-            "{text}\n      {} de {tested} sinais viraram compra. {}",
+            "{text}\n      {} de {tested} sinais viraram compra; {below} delas abaixo do gatilho. Mediana {} por trade; medido no risco planejado no sinal (gatilho até o stop), média {}. {}",
             rows.len(),
+            r_pt(median(rs)),
+            r_pt(planned_mean),
             if ok {
                 "A vantagem SOBREVIVE a esta forma de comprar."
             } else {
