@@ -114,12 +114,12 @@ def make_model(kind: str):
     from sklearn.preprocessing import StandardScaler
 
     if kind == "logistic":
-        return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(C=1.0, max_iter=1000))
+        return make_pipeline(SimpleImputer(strategy="median", keep_empty_features=True), StandardScaler(), LogisticRegression(max_iter=1000))
     if kind == "lightgbm":
         from lightgbm import LGBMClassifier
 
         return make_pipeline(
-            SimpleImputer(strategy="median"),
+            SimpleImputer(strategy="median", keep_empty_features=True),
             LGBMClassifier(
                 n_estimators=200,
                 learning_rate=0.03,

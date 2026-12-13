@@ -209,27 +209,47 @@ pub async fn fetch_chart(
     Ok(closed_only(parse_chart(&text)?, interval, now_ms))
 }
 
-/// Every candle Yahoo has for `symbol` at `interval`, for studies that fix
-/// the start of their history instead of taking the last ten years.
+/// Candles of `symbol` at `interval` from `from_ms` to now, for studies that
+/// fix the start of their history instead of taking the last ten years.
+/// It asks for the dates (`period1`/`period2`): with `range=max` Yahoo
+/// thins long daily histories to one candle every few weeks.
 ///
 /// # Errors
 ///
 /// Returns [`YahooError`] for a bad symbol, a network failure, a non-success
 /// answer or an unexpected body.
-pub async fn fetch_chart_max(
+pub async fn fetch_chart_since(
     symbol: &str,
     interval: Interval,
+    from_ms: i64,
     now_ms: i64,
 ) -> Result<Vec<Bar>, YahooError> {
     if !is_valid_symbol(symbol) {
         return Err(YahooError::Symbol);
     }
+    Ok(closed_only(
+        parse_chart(&get_text(&since_path(symbol, interval, from_ms, now_ms)).await?)?,
+        interval,
+        now_ms,
+    ))
+}
+
+/// The request path of [`fetch_chart_since`].
+fn since_path(symbol: &str, interval: Interval, from_ms: i64, now_ms: i64) -> String {
     let step = match interval {
         Interval::Day => "1d",
         Interval::Week => "1wk",
     };
-    let text = get_text(&format!("{}?range=max&interval={step}", encode(symbol))).await?;
-    Ok(closed_only(parse_chart(&text)?, interval, now_ms))
+    // From the Monday on or before the start, so weekly candles keep their
+    // usual Monday stamps (1 Jan 1970 was a Thursday).
+    let day = from_ms.div_euclid(86_400_000);
+    let monday = day - (day + 3).rem_euclid(7);
+    format!(
+        "{}?period1={}&period2={}&interval={step}",
+        encode(symbol),
+        monday * 86_400,
+        now_ms.div_euclid(1000)
+    )
 }
 
 /// Every daily candle Yahoo has for `symbol` (for `^GSPC`, since 1927), for
@@ -253,6 +273,18 @@ mod tests {
     use super::*;
 
     const SAMPLE: &str = r#"{"chart":{"result":[{"meta":{"currency":"BRL","symbol":"ITUB4.SA"},"timestamp":[1762520400,1762779600,1762866000],"indicators":{"quote":[{"open":[36.1,36.5,null],"high":[36.9,37.0,null],"low":[35.8,36.2,null],"close":[36.6,36.8,null],"volume":[1000,2000,null]}]}}],"error":null}}"#;
+
+    #[test]
+    fn a_fixed_start_asks_for_dates_not_the_whole_range() {
+        // Friday 1 Jan 2016 asks from Monday 28 Dec 2015.
+        let path = since_path("SPY", Interval::Day, 1_451_606_400_000, 1_765_000_000_123);
+        assert!(
+            path.ends_with("?period1=1451260800&period2=1765000000&interval=1d"),
+            "{path}"
+        );
+        assert!(!path.contains("range="));
+        assert!(since_path("SPY", Interval::Week, 0, 1000).ends_with("interval=1wk"));
+    }
 
     #[test]
     fn reads_candles_and_skips_empty_rows() {

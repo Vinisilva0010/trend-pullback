@@ -339,7 +339,16 @@ pub async fn cmd_signals_export(data_dir: &Path, dry_run: bool, from_ms: Option<
         .and_utc()
         .timestamp_millis();
     let now = markets::now_ms()?;
-    let index = Index::new(&markets::chart_from("SPY", Interval::Day, now, from_ms).await?);
+    let spy = markets::chart_from("SPY", Interval::Day, now, from_ms).await?;
+    if let Some(first) = spy.first() {
+        println!(
+            "S&P 500 no histórico: {} dias desde {}.",
+            spy.len(),
+            chrono::DateTime::from_timestamp_millis(first.open_time_ms)
+                .map_or_else(String::new, |d| d.format("%d/%m/%Y").to_string())
+        );
+    }
+    let index = Index::new(&spy);
     let items: Vec<markets::Item> = markets::read_list(markets::TRADE_UNIVERSE)?
         .into_iter()
         .filter(|i| i.group == "EUA")
