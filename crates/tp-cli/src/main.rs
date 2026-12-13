@@ -68,6 +68,7 @@ mod crypto_study;
 mod cycle_view;
 mod dashboard;
 mod day_study;
+mod execution_study;
 mod ipo;
 mod longtail;
 mod longtail_chain;
@@ -204,6 +205,13 @@ enum Command {
     RefineStudy {
         /// Fixed start of the history (YYYY-MM-DD): the whole Yahoo history
         /// cut there, instead of the last ten years.
+        #[arg(long, value_parser = parse_from_date)]
+        from: Option<i64>,
+    },
+    /// How much of the daily stock trap's edge is left with late buys
+    /// (same day later, next day's open, with a "not above X" rule).
+    ExecutionStudy {
+        /// Fixed start of the history (YYYY-MM-DD), as in `refine-study`.
         #[arg(long, value_parser = parse_from_date)]
         from: Option<i64>,
     },
@@ -399,6 +407,7 @@ async fn main() -> ExitCode {
         Command::TrendStudy => trend_study::cmd_trend_study(&cli.data_dir).await,
         Command::IpoStudy => ipo::cmd_ipo_study(&cli.data_dir).await,
         Command::RefineStudy { from } => refine_study::cmd_refine_study(&cli.data_dir, from).await,
+        Command::ExecutionStudy { from } => execution_study::cmd_execution_study(from).await,
         Command::SignalsExport { dry_run, from } => {
             signals_export::cmd_signals_export(&cli.data_dir, dry_run, from).await
         }
