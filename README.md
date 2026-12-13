@@ -248,11 +248,17 @@ November 2024 to today.
 **US stocks** (84 stocks and ETFs, `config/trade_universe.csv`). These are
 the stock trades: Telegram, phone and their own paper book.
 
-- Daily trap buy with the trend (8 and 80 day averages): +0.15R per trade in
-  both periods. The base was +0.07R, then -0.06R. About 1.3 trades a week.
-- Weekly trap buy: +0.27R, then +0.19R. The base was +0.24R, then +0.12R. It
-  beat the base by a small margin. About 2.3 trades a week.
-- Together, about 3.6 signals a week, which is less than one per trading day.
+- Daily trap buy with the trend (8 and 80 day averages): on the fixed history
+  from 2016 (13 Dec 2026), +0.18R per trade in 588 trades until Oct 2024 and
+  +0.16R in 159 after. The base was +0.07R, then -0.09R. About 1.4 trades a
+  week. It passes, but with the 2015 or 2017 start it loses its proof: the
+  edge is real and weak.
+- Weekly trap buy: it passed the first ten-year test (+0.27R, then +0.19R,
+  against a base of +0.24R and +0.12R), but on the fixed history from 2016 it
+  made +0.22R until Oct 2024 against +0.24R for entering on any week. Since
+  13 Dec 2026 it is on the dashboard only, with no alert and no new book
+  trade; weekly trades already in the book are followed until they close.
+  Details in `research/meta-labeling.md`.
 
 **Brazilian stocks** (62 assets): nothing beat the base. They are shown on
 the dashboard without signals.
@@ -304,7 +310,7 @@ lower than 2%.
 
 | Book | Trades | Position cap |
 | --- | --- | --- |
-| Ações EUA (trap) | US daily trap buys with the trend, and weekly trap buys. At most one new trade a day (daily before weekly, then list order), and three open at once. | a third of the balance |
+| Ações EUA (trap) | US daily trap buys with the trend (weekly trap buys only until the ones that entered before 13 Dec 2026 close). At most one new trade a day (list order), and three open at once. | a third of the balance |
 | Stormer diário (trap) | BTC, ETH and SOL daily traps, buys and sells | the whole balance |
 | curto (1h), swing (4h) | Smart Money springs and UTADs, still in test | the whole balance |
 

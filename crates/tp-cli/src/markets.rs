@@ -799,9 +799,10 @@ mod tests {
 
     #[test]
     fn roles_follow_the_stock_study() {
+        // Below its base on the fixed history from 2016: dashboard only.
         assert_eq!(
             market_role("EUA", "1w", Pattern::Trap, Side::Long, false),
-            Some(Role::Candidate)
+            Some(Role::Info)
         );
         assert_eq!(
             market_role("EUA", "1d", Pattern::Trap, Side::Long, true),

@@ -443,10 +443,12 @@ pub fn stage_alerts_with(
             };
             let alerts = r.alerts();
             let base = key(asset, c, t.pattern, t.side, t.signal_index);
-            let pick = if alerts {
-                (follow.pick)(c, t, &base)
-            } else {
-                Pick::None
+            // A trade whose setup no longer alerts stays in the book until it
+            // closes if it entered before.
+            let pick = match ((follow.pick)(c, t, &base), alerts) {
+                (p, true) => p,
+                (Pick::In, false) => Pick::In,
+                (_, false) => Pick::None,
             };
             let in_book = pick == Pick::In;
             let k_in = format!("{base}|entrou");
