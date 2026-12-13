@@ -16,7 +16,7 @@ use tp_data::yahoo::{Interval, fetch_chart};
 use super::{CliResult, count_f64, held_out_start, r_mean_t, r_pt};
 use crate::markets::{self, Loaded};
 
-const DAY_MS: i64 = 24 * 3600 * 1000;
+pub(crate) const DAY_MS: i64 = 24 * 3600 * 1000;
 
 /// The conditions tested.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,14 +55,14 @@ impl Filter {
 }
 
 /// The S&P 500 by day, with its 200-day average.
-struct Index {
+pub(crate) struct Index {
     times: Vec<i64>,
     closes: Vec<f64>,
     sma200: Vec<Option<f64>>,
 }
 
 impl Index {
-    fn new(bars: &[Bar]) -> Self {
+    pub(crate) fn new(bars: &[Bar]) -> Self {
         let closes: Vec<f64> = bars.iter().map(|b| b.close).collect();
         let sma200 = (0..closes.len())
             .map(|i| (i >= 199).then(|| closes[i - 199..=i].iter().sum::<f64>() / 200.0))
@@ -74,36 +74,96 @@ impl Index {
         }
     }
 
-    /// Last day at or before `ms`.
-    fn at(&self, ms: i64) -> Option<usize> {
-        self.times.partition_point(|t| *t <= ms).checked_sub(1)
+    /// Last day that had closed by `ms`. A day counts as closed a full day
+    /// after its time stamp: Yahoo stamps a US day at the opening bell, so
+    /// the next day's candle starts exactly one day after the signal day's,
+    /// and reading "at or before" the signal's close would take the next
+    /// day's close (one day of the future).
+    pub(crate) fn at(&self, ms: i64) -> Option<usize> {
+        self.times
+            .partition_point(|t| *t + DAY_MS <= ms)
+            .checked_sub(1)
     }
 
-    fn above_average(&self, ms: i64) -> Option<bool> {
+    pub(crate) fn above_average(&self, ms: i64) -> Option<bool> {
         let i = self.at(ms)?;
         Some(self.closes[i] > self.sma200[i]?)
     }
 
     /// Change between two moments.
-    fn change(&self, from_ms: i64, to_ms: i64) -> Option<f64> {
+    pub(crate) fn change(&self, from_ms: i64, to_ms: i64) -> Option<f64> {
         Some(self.closes[self.at(to_ms)?] / self.closes[self.at(from_ms)?] - 1.0)
+    }
+
+    /// Close over its 200-day average, minus 1, on the last day closed by `ms`.
+    pub(crate) fn over_average(&self, ms: i64) -> Option<f64> {
+        let i = self.at(ms)?;
+        Some(self.closes[i] / self.sma200[i]? - 1.0)
+    }
+
+    /// Change over the `days` trading days that end on the last day closed
+    /// by `ms`.
+    pub(crate) fn change_days(&self, ms: i64, days: usize) -> Option<f64> {
+        let i = self.at(ms)?;
+        Some(self.closes[i] / self.closes[i.checked_sub(days)?] - 1.0)
     }
 }
 
 /// Weekly candles with their 8- and 80-week averages.
-type Weeks = (Vec<Bar>, Vec<Option<f64>>, Vec<Option<f64>>);
+pub(crate) type Weeks = (Vec<Bar>, Vec<Option<f64>>, Vec<Option<f64>>);
 
 /// One chart with what the conditions need.
-struct Chart<'a> {
-    bars: &'a [Bar],
-    atr: Vec<Option<f64>>,
+pub(crate) struct Chart<'a> {
+    pub(crate) bars: &'a [Bar],
+    pub(crate) atr: Vec<Option<f64>>,
     /// Candles in half a year and in a year.
-    half_year: usize,
-    year: usize,
+    pub(crate) half_year: usize,
+    pub(crate) year: usize,
     /// How long after its time stamp a candle is closed.
-    span_ms: i64,
+    pub(crate) span_ms: i64,
     /// Weekly candles of the same stock with their averages (daily setup only).
-    weeks: Option<Weeks>,
+    pub(crate) weeks: Option<Weeks>,
+}
+
+impl Chart<'_> {
+    /// The chart of one of the two setups: the weekly candles for the weekly
+    /// trap, the daily candles (with the weekly ones beside) for the daily one.
+    pub(crate) fn of(l: &Loaded, weekly_setup: bool) -> Chart<'_> {
+        let bars: &[Bar] = if weekly_setup { &l.weekly } else { &l.daily };
+        let weeks = (!weekly_setup).then(|| {
+            let w = l.weekly.clone();
+            let (fast, slow) = (ema(&w, 8), ema(&w, 80));
+            (w, fast, slow)
+        });
+        Chart {
+            bars,
+            atr: atr(bars, 14),
+            half_year: if weekly_setup { 26 } else { 126 },
+            year: if weekly_setup { 52 } else { 252 },
+            span_ms: if weekly_setup { 7 * DAY_MS } else { DAY_MS },
+            weeks,
+        }
+    }
+}
+
+/// Candles a trade of the setup may stay open.
+pub(crate) fn setup_hold(weekly_setup: bool) -> usize {
+    if weekly_setup { 12 } else { 30 }
+}
+
+/// The closed trades of one of the two setups on `bars`: trap buys, with the
+/// trend on the daily chart, any on the weekly one.
+pub(crate) fn setup_trades(bars: &[Bar], weekly_setup: bool) -> Vec<Trade> {
+    let (trades, _) = scan(bars, Params::with_max_hold(setup_hold(weekly_setup)));
+    trades
+        .into_iter()
+        .filter(|t| {
+            t.pattern == Pattern::Trap
+                && t.side == Side::Long
+                && t.how != Exit::Open
+                && (weekly_setup || t.with_trend)
+        })
+        .collect()
 }
 
 /// Whether trade `t` has the condition, from data up to the signal candle
@@ -285,28 +345,9 @@ fn study(
 ) {
     let mut per_filter: Vec<Rows> = vec![Vec::new(); Filter::ALL.len()];
     for l in loaded {
-        let bars: &[Bar] = if weekly_setup { &l.weekly } else { &l.daily };
-        let weeks = (!weekly_setup).then(|| {
-            let w = l.weekly.clone();
-            let (fast, slow) = (ema(&w, 8), ema(&w, 80));
-            (w, fast, slow)
-        });
-        let chart = Chart {
-            bars,
-            atr: atr(bars, 14),
-            half_year: if weekly_setup { 26 } else { 126 },
-            year: if weekly_setup { 52 } else { 252 },
-            span_ms: if weekly_setup { 7 * DAY_MS } else { DAY_MS },
-            weeks,
-        };
-        let hold = if weekly_setup { 12 } else { 30 };
-        let (trades, _) = scan(bars, Params::with_max_hold(hold));
-        for t in trades.iter().filter(|t| {
-            t.pattern == Pattern::Trap
-                && t.side == Side::Long
-                && t.how != Exit::Open
-                && (weekly_setup || t.with_trend)
-        }) {
+        let chart = Chart::of(l, weekly_setup);
+        let bars = chart.bars;
+        for t in &setup_trades(bars, weekly_setup) {
             let ms = bars[t.entry_index].open_time_ms;
             for (rows, f) in per_filter.iter_mut().zip(Filter::ALL) {
                 rows.push((ms, t.r, has(f, t, &chart, index)));
@@ -417,10 +458,13 @@ mod tests {
             .collect();
         let index = Index::new(&bars);
         assert_eq!(index.above_average(100 * DAY_MS), None);
-        // Day 199 closes at 299, far above the average of 100..=299.
-        assert_eq!(index.above_average(199 * DAY_MS + 5), Some(true));
+        // Day 199 closes at 299, far above the average of 100..=299; it
+        // counts once it has closed, a day after its time stamp.
+        assert_eq!(index.above_average(200 * DAY_MS + 5), Some(true));
         // Day 200 falls back to 100.
-        assert_eq!(index.above_average(200 * DAY_MS), Some(false));
+        assert_eq!(index.above_average(201 * DAY_MS), Some(false));
+        // At day 200's own time stamp, day 200 has not closed: day 199 is read.
+        assert_eq!(index.at(200 * DAY_MS), Some(199));
         assert_eq!(index.at(-1), None);
     }
 
