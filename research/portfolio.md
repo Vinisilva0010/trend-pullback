@@ -50,4 +50,19 @@ by this study.
 
 ## Results
 
-(filled after the run)
+Run of 13 Dec 2026, `tp book-study --from 2016-01-01`: 747 trades of the
+setup, 2,752 SPY days. Growth / largest fall, development period then final
+period:
+
+| Rules | Until Oct 2024 | Since Nov 2024 | Verdict |
+|---|---|---|---|
+| Current book | 341 trades, +63.4% / -20.7% | 103 trades, +19.8% / -18.7% | reference |
+| 1 per sector | 317, +66.2% / -20.0% | 102, +21.2% / -20.6% | fails: deeper fall in the final period |
+| 4% total risk | 340, +63.7% / -23.0% | 100, +25.0% / -17.4% | fails: deeper fall in development |
+| Strong signal first | 341, +75.2% / -16.9% | 103, +19.8% / -18.7% | fails: better in development, identical in the final period (no ties that changed a pick) |
+| Half risk after -10% | 341, +62.9% / -19.6% | 103, +15.7% / -17.0% | fails: smaller falls but less growth per fall in the final period |
+| Pause after -15% | 291, +54.6% / -26.1% | 70, -7.1% / -24.2% | fails: worse in both; the pause skips the trades that recover the fall |
+
+**Verdict: no variant passes. The book stays as it is.** Strong signal
+first is the only one worth watching (best development numbers), but it
+did not change anything in the final period, so it has no proof there.
