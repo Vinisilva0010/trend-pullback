@@ -62,6 +62,7 @@ use tp_data::universe::{
     ExclusionReason, UniverseResult, UniverseRules, build_and_write, parse_universe_csv,
 };
 
+mod book_study;
 mod capitulation_live;
 mod capitulation_study;
 mod crypto_study;
@@ -206,6 +207,13 @@ enum Command {
     RefineStudy {
         /// Fixed start of the history (YYYY-MM-DD): the whole Yahoo history
         /// cut there, instead of the last ten years.
+        #[arg(long, value_parser = parse_from_date)]
+        from: Option<i64>,
+    },
+    /// The paper book of the daily stock trap replayed with its rules and
+    /// with sector, total-risk, queue and drawdown variants.
+    BookStudy {
+        /// Fixed start of the history (YYYY-MM-DD), as in `refine-study`.
         #[arg(long, value_parser = parse_from_date)]
         from: Option<i64>,
     },
@@ -413,6 +421,7 @@ async fn main() -> ExitCode {
         Command::TrendStudy => trend_study::cmd_trend_study(&cli.data_dir).await,
         Command::IpoStudy => ipo::cmd_ipo_study(&cli.data_dir).await,
         Command::RefineStudy { from } => refine_study::cmd_refine_study(&cli.data_dir, from).await,
+        Command::BookStudy { from } => book_study::cmd_book_study(from).await,
         Command::Fill { symbol, price } => execution_log::cmd_fill(&cli.data_dir, &symbol, price),
         Command::Fills => {
             execution_log::cmd_fills(&cli.data_dir);
