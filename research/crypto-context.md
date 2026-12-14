@@ -42,4 +42,28 @@ removes a few bad trades by chance is visible.
 
 ## Results
 
-(filled after the run)
+Run of 13 Dec 2026 on Vi's machine: 1,391 closed trades in 209 coins.
+Days with data: BTC 200-day average 3,164, Fear & Greed 3,235, BTC
+funding 2,613.
+
+All the trades first: -0.02R per trade, +0.03R until Oct 2024 (963) and
+-0.13R after (428). The setup itself loses in the final period.
+
+| Reading | Kept (dev / final) | All with data (dev / final) | Verdict |
+|---|---|---|---|
+| BTC above 200-day average | +0.03R in 582 / -0.07R in 257 | +0.03R / -0.13R | fails: no proof, no gain in development |
+| Fear & Greed below 75 | +0.05R in 889 / -0.14R in 413 | +0.04R / -0.13R | fails: no proof, worse in the final period |
+| BTC funding at most 0.03% | -0.01R in 532 / -0.16R in 385 | +0.03R / -0.13R | fails: worse in both; the trades it removes did better (+0.08R / +0.16R) |
+| Calm coin | +0.01R in 381 / +0.09R in 207 | -0.01R / -0.11R | fails: better in both periods, but the kept trades have no proof (dev +0.01R, far from t >= 2) |
+
+**Verdict: no reading passes. The crypto trap stays in observation, with
+no filter.**
+
+Notes, not results (no new attempt was run):
+- The calm-coin reading is the only one that separated trades in both
+  periods (kept +0.04R overall, removed -0.13R). The kept trades are still
+  about break-even, so there is nothing to trade.
+- Funding works the opposite way to the guess: days with crowded longs
+  (funding above 0.03%) gave better trap buys. This was not the
+  pre-registered direction, so it is not a result. Testing it now would be
+  a second attempt chosen after seeing the data.
