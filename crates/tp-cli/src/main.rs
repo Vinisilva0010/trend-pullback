@@ -63,6 +63,7 @@ use tp_data::universe::{
 };
 
 mod book_study;
+mod capitulation_ladder_study;
 mod capitulation_live;
 mod capitulation_study;
 mod crash_study;
@@ -262,6 +263,10 @@ enum Command {
     /// Crash-risk thermometer (0-100) over the whole history: does it rise
     /// before a crash or only confirm one? Observation only, no alert.
     CrashStudy,
+    /// Equity capitulation score and cash ladders over the whole
+    /// history: tranches against buying everything at the first
+    /// signal. Observation only, no alert.
+    CapitulationLadderStudy,
     /// The Solana long tail from CoinGecko: key check, token universe and
     /// daily candles (needs `COINGECKO_API_KEY`).
     Longtail {
@@ -456,6 +461,9 @@ async fn main() -> ExitCode {
         }
         Command::Sp200Study => sp200_study::cmd_sp200_study(&cli.data_dir).await,
         Command::CrashStudy => crash_study::cmd_crash_study().await,
+        Command::CapitulationLadderStudy => {
+            capitulation_ladder_study::cmd_capitulation_ladder_study().await
+        }
         Command::Longtail { action } => longtail::cmd_longtail(&cli.data_dir, action).await,
         Command::Alerts { notify, dry_run } => cmd_alerts(&cli.data_dir, notify, dry_run).await,
         Command::Levels { final_period } => cmd_levels(&cli.data_dir, final_period),

@@ -1,6 +1,7 @@
 //! Indicators and trading rules shared by the backtest and the live scanner.
 
 pub mod anomaly;
+pub mod capitulation;
 pub mod crash;
 pub mod crowding;
 pub mod cycle;
