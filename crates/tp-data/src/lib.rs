@@ -5,6 +5,7 @@ pub mod coin_history;
 pub mod coingecko;
 pub mod dashboard;
 pub mod earnings;
+pub mod edgar;
 pub mod fear_greed;
 pub mod funding;
 pub mod history;
