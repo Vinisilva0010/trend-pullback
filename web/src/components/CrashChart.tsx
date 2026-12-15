@@ -18,11 +18,11 @@ import type { CrashHistoryPoint } from "@/lib/crashHistory";
 type Period = "1a" | "5a" | "tudo";
 const PERIODS: [Period, string][] = [["1a", "1 ano"], ["5a", "5 anos"], ["tudo", "Tudo"]];
 const CRASHES: [string, string][] = [
-  ["2000-03-01", "2000"],
-  ["2008-09-01", "2008"],
-  ["2020-03-01", "2020"],
-  ["2022-06-01", "2022"],
-  ["2026-10-01", "2026"],
+  ["2000-03-01", "2000 internet"],
+  ["2008-09-01", "2008 bancos"],
+  ["2020-03-01", "2020 covid"],
+  ["2022-06-01", "2022 juros"],
+  ["2026-10-01", "2026 agora"],
 ];
 
 const toTime = (date: string) => (Date.parse(`${date}T12:00:00Z`) / 1000) as UTCTimestamp;
@@ -64,12 +64,12 @@ export function CrashChart({ points }: { points: CrashHistoryPoint[] }) {
       kineticScroll: { touch: true, mouse: true },
     });
     chartRef.current = chart;
-    const risk = chart.addSeries(LineSeries, { color: "#000000", lineWidth: 3, title: "risco", priceLineVisible: false });
+    const risk = chart.addSeries(LineSeries, { color: "#000000", lineWidth: 3, title: "perigo de crash", priceLineVisible: false });
     risk.setData(points.map((p) => ({ time: toTime(p.date), value: p.crash })));
     risk.createPriceLine({ price: 70, color: "#d9304a", lineWidth: 2, title: "70 crash" });
     risk.createPriceLine({ price: 50, color: "#b45309", lineWidth: 2, title: "50 estresse" });
     riskRef.current = risk;
-    const cap = chart.addSeries(LineSeries, { color: "#2563eb", lineWidth: 2, title: "capitulação", priceLineVisible: false });
+    const cap = chart.addSeries(LineSeries, { color: "#2563eb", lineWidth: 2, title: "pânico de venda", priceLineVisible: false });
     cap.setData(points.map((p) => ({ time: toTime(p.date), value: p.capitulation })));
     capRef.current = cap;
 
@@ -129,21 +129,21 @@ export function CrashChart({ points }: { points: CrashHistoryPoint[] }) {
         ))}
         <span className="mx-1 hidden h-6 w-0.5 bg-line sm:block" />
         <button type="button" onClick={() => setShowRisk((v) => !v)} aria-pressed={showRisk} className={toggle(showRisk)}>
-          <span className="mr-1.5 inline-block h-1 w-4 rounded bg-ink align-middle" />Risco
+          <span className="mr-1.5 inline-block h-1 w-4 rounded bg-ink align-middle" />Perigo de crash (preto)
         </button>
         <button type="button" onClick={() => setShowCap((v) => !v)} aria-pressed={showCap} className={toggle(showCap)}>
-          <span className="mr-1.5 inline-block h-1 w-4 rounded bg-[#2563eb] align-middle" />Capitulação
+          <span className="mr-1.5 inline-block h-1 w-4 rounded bg-[#2563eb] align-middle" />Pânico de venda (azul)
         </button>
       </div>
       {shown ? (
         <p className="num mb-2 text-base font-extrabold" aria-live="polite">
-          {fmtDate(shown.date)} · risco {shown.crash.toFixed(0)} · capitulação {shown.capitulation.toFixed(0)} · queda {shown.drawdown.toFixed(1)}%
+          {fmtDate(shown.date)} · perigo {shown.crash.toFixed(0)} de 100 · pânico {shown.capitulation.toFixed(0)} de 100 · mercado caiu {shown.drawdown.toFixed(1)}% do topo
         </p>
       ) : null}
       <div
         ref={box}
         className="h-80 w-full touch-pan-y rounded border-2 border-ink md:h-96"
-        aria-label="Gráfico interativo dos escores de risco e capitulação desde 1990. Arraste, use a roda do mouse ou pinçe para zoom."
+        aria-label="Gráfico interativo do perigo de crash e do pânico de venda desde 1990. Arraste, use a roda do mouse ou pinçe para zoom."
       />
       <p className="mt-1.5 text-sm">Arraste para andar no tempo, roda do mouse ou pinça para zoom, passe o dedo ou o mouse para ver os valores.</p>
     </div>
