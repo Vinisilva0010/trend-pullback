@@ -48,6 +48,29 @@ describe("ingest schema", () => {
     expect([old.crash_risk, old.capitulation, old.quality]).toEqual([null, null, null]);
   });
 
+  it("keeps score components and defaults them to empty on old payloads", () => {
+    const parsed = MarketsSchema.parse({
+      version: 1,
+      generated_ms: 1,
+      assets: [],
+      crash_risk: {
+        score: 53, band: "estresse", top: "queda desde o topo", observation_only: true,
+        components: [{ label: "queda desde o topo", points: 52, weight: 25 }],
+      },
+      capitulation: {
+        score: 49, drawdown: 11.8, top: "queda desde o topo", ladder_released: 0, observation_only: true,
+        components: [{ label: "RSI sobrevendido", points: 68, weight: 15 }],
+      },
+    });
+    expect(parsed.crash_risk?.components[0]?.points).toBe(52);
+    expect(parsed.capitulation?.components[0]?.weight).toBe(15);
+    const old = MarketsSchema.parse({
+      version: 1, generated_ms: 1, assets: [],
+      crash_risk: { score: 10, band: "calmo", top: "VIX", observation_only: true },
+    });
+    expect(old.crash_risk?.components).toEqual([]);
+  });
+
   it("accepts the thermometer the tool sends", () => {
     const item = { title: "Fed signals rate cut", link: "https://a.com/1", source: "a.com", ms: 1, kind: "Juros", lean: "alta", level: 3 };
     const side = { hours: 24, up: 1, down: 0, unclear: 0, weight: 3, score: 1, items: [item] };

@@ -282,6 +282,36 @@ pub fn ladder_state(all: &[Option<Score>], ladder: &[Rung]) -> LadderState {
     }
 }
 
+/// One component of today's score, for the dashboard bars.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Component {
+    pub label: &'static str,
+    /// Points of this component alone, 0-100.
+    pub points: f64,
+    pub weight: f64,
+}
+
+/// Components of the last day, in the fixed order of the study.
+#[must_use]
+pub fn components_today(input: &Inputs<'_>) -> Vec<Component> {
+    let n = input.spx.len();
+    if n < 200 || input.spx[n - 1] <= 0.0 {
+        return Vec::new();
+    }
+    let peak = input.spx[n.saturating_sub(756)..n]
+        .iter()
+        .copied()
+        .fold(f64::MIN, f64::max);
+    if peak <= 0.0 {
+        return Vec::new();
+    }
+    let drawdown = -(input.spx[n - 1] / peak - 1.0) * 100.0;
+    components(input, &rsi(input.spx), n - 1, drawdown)
+        .into_iter()
+        .map(|(label, points, weight)| Component { label, points, weight })
+        .collect()
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
