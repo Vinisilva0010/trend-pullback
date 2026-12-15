@@ -18,6 +18,7 @@ use super::{CliResult, held_out_start, parse_env, send_telegram};
 use crate::capitulation_ladder_study;
 use crate::crash_study;
 use crate::ipo;
+use crate::quality_study;
 use crate::risk;
 use crate::stock_trades::{self, Stock};
 use crate::stock_watch;
@@ -592,12 +593,26 @@ pub async fn cmd_markets(data_dir: &Path, dry_run: bool, notify: bool) -> CliRes
     if let Some((line, _)) = &capitulation {
         println!("{line}");
     }
+    // Fallen quality names: one observation line, never an alert.
+    let quality = match quality_study::live_line(now).await {
+        Ok(found) => found,
+        Err(e) => {
+            eprintln!("warning: qualidade: {e}");
+            None
+        }
+    };
+    if let Some((line, _)) = &quality {
+        println!("{line}");
+    }
     let mut data = markets_json(now, &scanned);
     if let Some((_, value)) = crash {
         data["crash_risk"] = value;
     }
     if let Some((_, value)) = capitulation {
         data["capitulation"] = value;
+    }
+    if let Some((_, value)) = quality {
+        data["quality"] = value;
     }
     data["ipos"] = ipo::ipos_json(&calendar, &loaded, today);
     // The cloud watch of the dashboard checks these during the session.

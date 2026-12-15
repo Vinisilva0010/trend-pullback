@@ -11,6 +11,7 @@ pub mod liquidity;
 pub mod market;
 pub mod news;
 pub mod odds;
+pub mod quality;
 pub mod regime;
 pub mod runner;
 pub mod smc;

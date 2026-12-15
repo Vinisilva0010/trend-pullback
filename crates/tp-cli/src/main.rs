@@ -84,6 +84,7 @@ mod longtail_study;
 mod markets;
 mod mood;
 mod news_archive;
+mod quality_study;
 mod refine_study;
 mod risk;
 mod runner_study;
@@ -267,6 +268,9 @@ enum Command {
     /// history: tranches against buying everything at the first
     /// signal. Observation only, no alert.
     CapitulationLadderStudy,
+    /// Quality score for buying a crash and today's fallen-quality
+    /// shortlist (EDGAR annual filings). Observation only, no alert.
+    QualityStudy,
     /// The Solana long tail from CoinGecko: key check, token universe and
     /// daily candles (needs `COINGECKO_API_KEY`).
     Longtail {
@@ -464,6 +468,7 @@ async fn main() -> ExitCode {
         Command::CapitulationLadderStudy => {
             capitulation_ladder_study::cmd_capitulation_ladder_study().await
         }
+        Command::QualityStudy => quality_study::cmd_quality_study().await,
         Command::Longtail { action } => longtail::cmd_longtail(&cli.data_dir, action).await,
         Command::Alerts { notify, dry_run } => cmd_alerts(&cli.data_dir, notify, dry_run).await,
         Command::Levels { final_period } => cmd_levels(&cli.data_dir, final_period),
