@@ -112,7 +112,7 @@ export function CrashChart({ points }: { points: CrashHistoryPoint[] }) {
     }
     const years = period === "1a" ? 1 : 5;
     const to = toTime(last.date);
-    const from = (to - years * 365.25 * 86_400) as UTCTimestamp;
+    const from = Math.floor(to - years * 365.25 * 86_400) as UTCTimestamp;
     chart.timeScale().setVisibleRange({ from, to });
   }, [period, last]);
 
