@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Freshness, Pill, SectionTitle } from "@/components/Common";
 import { getMarkets } from "@/lib/data";
 import { LiveQuotes, RowQuote } from "@/components/LiveQuotes";
+import { CrashPanel } from "@/components/CrashPanel";
 import { pct } from "@/lib/format";
 import type { MarketAsset } from "@/lib/schema";
 
@@ -41,6 +42,7 @@ export default async function MarketsPage({ searchParams }: { searchParams: Prom
   return (
     <LiveQuotes symbols={markets.assets.filter((a) => a.group === chosen).map((a) => a.symbol)}>
       <Freshness ms={markets.generated_ms} label="Mercados" maxHours={50} />
+      <CrashPanel markets={markets} />
       <details className="mb-3 rounded border-2 border-line p-3">
         <summary className="cursor-pointer font-black">Como ler esta página</summary>
         <p className="mt-2 leading-relaxed">

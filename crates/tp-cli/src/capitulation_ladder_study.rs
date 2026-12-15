@@ -132,6 +132,11 @@ pub async fn live_line(now: i64) -> Result<Option<(String, Value)>, Box<dyn std:
         "drawdown": (score.drawdown * 10.0).round() / 10.0,
         "top": score.top,
         "ladder_released": state.released,
+        "next": state.next.map(|r| json!({
+            "drawdown": r.drawdown,
+            "score": r.score,
+            "fraction": r.fraction,
+        })),
         "observation_only": true,
     });
     Ok(Some((line(*score, state.released, state.next), value)))
