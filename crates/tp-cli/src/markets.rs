@@ -15,6 +15,7 @@ use tp_core::stormer::{Params, Pattern, Side, ema, scan};
 use tp_data::yahoo::{Interval, fetch_chart};
 
 use super::{CliResult, held_out_start, parse_env, send_telegram};
+use crate::capitulation_ladder_study;
 use crate::crash_study;
 use crate::ipo;
 use crate::risk;
@@ -580,9 +581,23 @@ pub async fn cmd_markets(data_dir: &Path, dry_run: bool, notify: bool) -> CliRes
     if let Some((score, _)) = &crash {
         println!("{}", crash_study::line(*score));
     }
+    // Equity capitulation: one observation line, never an alert.
+    let capitulation = match capitulation_ladder_study::live_line(now).await {
+        Ok(found) => found,
+        Err(e) => {
+            eprintln!("warning: capitulação: {e}");
+            None
+        }
+    };
+    if let Some((line, _)) = &capitulation {
+        println!("{line}");
+    }
     let mut data = markets_json(now, &scanned);
     if let Some((_, value)) = crash {
         data["crash_risk"] = value;
+    }
+    if let Some((_, value)) = capitulation {
+        data["capitulation"] = value;
     }
     data["ipos"] = ipo::ipos_json(&calendar, &loaded, today);
     // The cloud watch of the dashboard checks these during the session.
