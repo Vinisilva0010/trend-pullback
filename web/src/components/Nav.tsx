@@ -11,6 +11,7 @@ const MAIN: Item[] = [
   { href: "/", label: "Início" },
   { href: "/acoes", label: "Ações" },
   { href: "/mercados", label: "Mercados" },
+  { href: "/crash", label: "Crash" },
   { href: "/avisos", label: "Avisos" },
 ];
 const MORE: Item[] = [

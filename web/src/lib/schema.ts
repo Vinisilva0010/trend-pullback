@@ -290,10 +290,51 @@ export const IposSchema = z.object({
   history: z.string().max(2000),
 });
 
+/** Crash-risk thermometer (observation only, never an alert). */
+export const CrashRiskSchema = z.object({
+  score: num,
+  band: z.string().max(40),
+  top: z.string().max(120),
+  observation_only: z.boolean(),
+});
+
+/** Equity capitulation and the conservative buying ladder (observation only). */
+export const CapitulationSchema = z.object({
+  score: num,
+  drawdown: num,
+  top: z.string().max(120),
+  ladder_released: num,
+  vix: num.nullable().default(null),
+  rsi: num.nullable().default(null),
+  next: z
+    .object({ drawdown: num, score: num, fraction: num })
+    .nullable()
+    .default(null),
+  observation_only: z.boolean(),
+});
+
+/** Fallen quality names shortlist (observation only). */
+export const QualitySchema = z.object({
+  observation_only: z.boolean(),
+  shortlist: z
+    .array(
+      z.object({
+        ticker: z.string().max(15),
+        score: num,
+        drawdown_pct: num,
+        top: z.string().max(120),
+      }),
+    )
+    .max(50),
+});
+
 export const MarketsSchema = z.object({
   version: z.literal(1),
   generated_ms: ms,
   assets: z.array(MarketAssetSchema).max(200),
+  crash_risk: CrashRiskSchema.nullable().default(null),
+  capitulation: CapitulationSchema.nullable().default(null),
+  quality: QualitySchema.nullable().default(null),
   /** US stock signals and open trades for the cloud watch. */
   watch: z.array(WatchedSchema).max(400).default([]),
   /** IPO calendar and the large recent listings. */
@@ -386,6 +427,9 @@ export type CycleLine = z.infer<typeof CycleLineSchema>;
 export type StormerItem = z.infer<typeof StormerSchema>;
 export type MarketAsset = z.infer<typeof MarketAssetSchema>;
 export type Markets = z.infer<typeof MarketsSchema>;
+export type CrashRisk = z.infer<typeof CrashRiskSchema>;
+export type Capitulation = z.infer<typeof CapitulationSchema>;
+export type Quality = z.infer<typeof QualitySchema>;
 export type Ipos = z.infer<typeof IposSchema>;
 export type Book = z.infer<typeof BookSchema>;
 export type Live = z.infer<typeof LiveSchema>;
