@@ -132,9 +132,36 @@ pub async fn live_line(now: i64) -> Result<Option<(String, Value)>, Box<dyn std:
         "drawdown": (score.drawdown * 10.0).round() / 10.0,
         "top": score.top,
         "ladder_released": state.released,
+        "vix": h.vix.iter().rev().flatten().next().map(|v| (v * 10.0).round() / 10.0),
+        "rsi": rsi14(&h.spx).map(|v| (v * 10.0).round() / 10.0),
+        "next": state.next.map(|r| json!({
+            "drawdown": r.drawdown,
+            "score": r.score,
+            "fraction": r.fraction,
+        })),
         "observation_only": true,
     });
     Ok(Some((line(*score, state.released, state.next), value)))
+}
+
+/// Wilder RSI(14) of the last close, for the /crash page.
+fn rsi14(closes: &[f64]) -> Option<f64> {
+    if closes.len() < 15 {
+        return None;
+    }
+    let (mut gain, mut loss) = (0.0, 0.0);
+    for i in 1..closes.len() {
+        let change = closes[i] - closes[i - 1];
+        let (g, l) = (change.max(0.0), (-change).max(0.0));
+        if i <= 14 {
+            gain += g / 14.0;
+            loss += l / 14.0;
+        } else {
+            gain = (gain * 13.0 + g) / 14.0;
+            loss = (loss * 13.0 + l) / 14.0;
+        }
+    }
+    Some(if loss == 0.0 { 100.0 } else { 100.0 - 100.0 / (1.0 + gain / loss) })
 }
 
 fn median(values: &mut [f64]) -> f64 {
