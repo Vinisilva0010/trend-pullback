@@ -304,6 +304,8 @@ export const CapitulationSchema = z.object({
   drawdown: num,
   top: z.string().max(120),
   ladder_released: num,
+  vix: num.nullable().default(null),
+  rsi: num.nullable().default(null),
   next: z
     .object({ drawdown: num, score: num, fraction: num })
     .nullable()

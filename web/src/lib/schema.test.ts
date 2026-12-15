@@ -34,12 +34,13 @@ describe("ingest schema", () => {
       crash_risk: { score: 53, band: "estresse", top: "queda desde o topo", observation_only: true },
       capitulation: {
         score: 49, drawdown: 11.8, top: "queda desde o topo", ladder_released: 0,
-        next: { drawdown: 15, score: 50, fraction: 0.2 }, observation_only: true,
+        next: { drawdown: 15, score: 50, fraction: 0.2 }, vix: 25.4, rsi: 31, observation_only: true,
       },
       quality: { observation_only: true, shortlist: [{ ticker: "NVDA", score: 100, drawdown_pct: -50.1, top: "caixa livre" }] },
     });
     expect(parsed.crash_risk?.score).toBe(53);
     expect(parsed.capitulation?.next?.fraction).toBe(0.2);
+    expect([parsed.capitulation?.vix, parsed.capitulation?.rsi]).toEqual([25.4, 31]);
     expect(parsed.quality?.shortlist[0]?.ticker).toBe("NVDA");
     // Payloads from before these fields existed still parse, as null.
     const old = MarketsSchema.parse({ version: 1, generated_ms: 1, assets: [] });
