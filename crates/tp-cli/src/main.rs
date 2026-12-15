@@ -65,6 +65,7 @@ use tp_data::universe::{
 mod book_study;
 mod capitulation_live;
 mod capitulation_study;
+mod crash_study;
 mod crypto_context_study;
 mod crypto_study;
 mod cycle_view;
@@ -258,6 +259,9 @@ enum Command {
     /// Buying the S&P 500 (since 1950) and the US stocks of the trade list
     /// when the price comes back to its 200-day average in an uptrend.
     Sp200Study,
+    /// Crash-risk thermometer (0-100) over the whole history: does it rise
+    /// before a crash or only confirm one? Observation only, no alert.
+    CrashStudy,
     /// The Solana long tail from CoinGecko: key check, token universe and
     /// daily candles (needs `COINGECKO_API_KEY`).
     Longtail {
@@ -451,6 +455,7 @@ async fn main() -> ExitCode {
             capitulation_study::cmd_capitulation_study(&cli.data_dir).await
         }
         Command::Sp200Study => sp200_study::cmd_sp200_study(&cli.data_dir).await,
+        Command::CrashStudy => crash_study::cmd_crash_study().await,
         Command::Longtail { action } => longtail::cmd_longtail(&cli.data_dir, action).await,
         Command::Alerts { notify, dry_run } => cmd_alerts(&cli.data_dir, notify, dry_run).await,
         Command::Levels { final_period } => cmd_levels(&cli.data_dir, final_period),

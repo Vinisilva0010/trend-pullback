@@ -15,6 +15,7 @@ use tp_core::stormer::{Params, Pattern, Side, ema, scan};
 use tp_data::yahoo::{Interval, fetch_chart};
 
 use super::{CliResult, held_out_start, parse_env, send_telegram};
+use crate::crash_study;
 use crate::ipo;
 use crate::risk;
 use crate::stock_trades::{self, Stock};
@@ -567,7 +568,22 @@ pub async fn cmd_markets(data_dir: &Path, dry_run: bool, notify: bool) -> CliRes
             ..Default::default()
         });
     }
+    // Crash-risk thermometer: one observation line, never an alert.
+    // A Yahoo failure here must not stop the markets report.
+    let crash = match crash_study::live(now).await {
+        Ok(found) => found,
+        Err(e) => {
+            eprintln!("warning: risco de crash: {e}");
+            None
+        }
+    };
+    if let Some((score, _)) = &crash {
+        println!("{}", crash_study::line(*score));
+    }
     let mut data = markets_json(now, &scanned);
+    if let Some((_, value)) = crash {
+        data["crash_risk"] = value;
+    }
     data["ipos"] = ipo::ipos_json(&calendar, &loaded, today);
     // The cloud watch of the dashboard checks these during the session.
     data["watch"] = Value::Array(
