@@ -290,11 +290,19 @@ export const IposSchema = z.object({
   history: z.string().max(2000),
 });
 
+/** One score component today: points 0-100 and its fixed weight. */
+export const ScoreComponentSchema = z.object({
+  label: z.string().max(120),
+  points: num,
+  weight: num,
+});
+
 /** Crash-risk thermometer (observation only, never an alert). */
 export const CrashRiskSchema = z.object({
   score: num,
   band: z.string().max(40),
   top: z.string().max(120),
+  components: z.array(ScoreComponentSchema).max(12).default([]),
   observation_only: z.boolean(),
 });
 
@@ -310,6 +318,7 @@ export const CapitulationSchema = z.object({
     .object({ drawdown: num, score: num, fraction: num })
     .nullable()
     .default(null),
+  components: z.array(ScoreComponentSchema).max(12).default([]),
   observation_only: z.boolean(),
 });
 

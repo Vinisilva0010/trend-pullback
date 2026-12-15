@@ -197,6 +197,27 @@ pub fn scores(input: &Inputs<'_>) -> Vec<Option<Score>> {
         .collect()
 }
 
+/// One component of today's score, for the dashboard bars.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Component {
+    pub label: &'static str,
+    /// Points of this component alone, 0-100.
+    pub points: f64,
+    pub weight: f64,
+}
+
+/// Components of the last day, in the fixed order of the study.
+#[must_use]
+pub fn components_today(input: &Inputs<'_>) -> Vec<Component> {
+    if input.spx.len() < 200 {
+        return Vec::new();
+    }
+    components(input, input.spx.len() - 1)
+        .into_iter()
+        .map(|(label, points, weight)| Component { label, points, weight })
+        .collect()
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {

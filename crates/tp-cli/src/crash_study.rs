@@ -112,6 +112,11 @@ pub async fn live(now: i64) -> Result<Option<(Score, Value)>, Box<dyn std::error
         "score": (score.value * 10.0).round() / 10.0,
         "band": Band::of(score.value).label_pt(),
         "top": score.top,
+        "components": tp_core::crash::components_today(&h.inputs()).iter().map(|c| json!({
+            "label": c.label,
+            "points": (c.points * 10.0).round() / 10.0,
+            "weight": c.weight,
+        })).collect::<Vec<_>>(),
         "observation_only": true,
     });
     Ok(Some((score, value)))

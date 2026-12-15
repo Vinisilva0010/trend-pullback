@@ -139,6 +139,11 @@ pub async fn live_line(now: i64) -> Result<Option<(String, Value)>, Box<dyn std:
             "score": r.score,
             "fraction": r.fraction,
         })),
+        "components": tp_core::capitulation::components_today(&h.inputs()).iter().map(|c| json!({
+            "label": c.label,
+            "points": (c.points * 10.0).round() / 10.0,
+            "weight": c.weight,
+        })).collect::<Vec<_>>(),
         "observation_only": true,
     });
     Ok(Some((line(*score, state.released, state.next), value)))
