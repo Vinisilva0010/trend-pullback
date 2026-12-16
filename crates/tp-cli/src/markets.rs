@@ -511,6 +511,19 @@ pub async fn cmd_markets(data_dir: &Path, dry_run: bool, notify: bool) -> CliRes
     if !first_run && let Err(e) = crate::execution_log::append_plans(&live_dir, now, &found.plans) {
         eprintln!("warning: {}: {e}", crate::execution_log::FILE);
     }
+    // Live collection of every daily-setup signal, inside and outside
+    // the FOMC/CPI window. It only records: no alert, book or order
+    // reads it, and a failure here never stops the run.
+    if !dry_run
+        && let Err(e) = crate::signal_log::collect(
+            &live_dir,
+            &stocks,
+            now,
+            &crate::config_lines("config/events.csv"),
+        )
+    {
+        eprintln!("warning: signals: {e}");
+    }
     let mut events = Vec::new();
     for (name, stage) in found.stages {
         if first_run && !stage.key.ends_with("|sinal") {

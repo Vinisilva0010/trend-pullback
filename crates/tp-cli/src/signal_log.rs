@@ -1,0 +1,598 @@
+//! Live collection of every daily-setup signal (US stock trap buy with
+//! the trend), inside and outside the FOMC/CPI window, so a later study
+//! can answer with collected data instead of a rebuilt past. Requested
+//! by Vini on 16 Dec 2026: collect everything, always; only the data
+//! will say later what is better. Nothing here decides anything: no
+//! alert, book, order or signal reads this file, and collecting never
+//! opens, skips or changes a trade.
+//!
+//! Each run of `tp markets` appends the stages not recorded yet to
+//! `data/live/signals/YYYY-MM.csv` (one file a month, like the news
+//! history in `news_archive`), deduplicated by `key|kind` across every
+//! month file. Only stages from the last [`RECENT_DAYS`] days are
+//! collected, so the first run does not backfill history whose outcome
+//! is already known; `seen_ms` records when the row was collected.
+//!
+//! One row per stage of a signal:
+//!
+//! - `sinal`: the signal appeared. Trigger, stop, target, what the
+//!   alert said to do, and the distance in calendar days to the last
+//!   and next FOMC and CPI (from `config/events.csv`, the same calendar
+//!   the alerts use), with `in_window` when an event is within 5
+//!   calendar days either side. Calendar days, not sessions: the study
+//!   in `event_study` counts sessions, this log records what was known
+//!   live, and the dates let a later study recount either way.
+//! - `entrou`: the price crossed the trigger.
+//! - `pratica`: the practical buy was decided at the next open: filled
+//!   at that open when it was at most trigger + 0.5R and the trade was
+//!   still alive, otherwise not filled, with the reason. This mirrors
+//!   the alert's hand-buy instruction and `execution_study`.
+//! - `saiu`: the trade closed. Exit price and how, the practical
+//!   result in R of the risk actually taken (after the same costs as
+//!   the studies) when the practical buy filled, the setup result in R
+//!   either way, and the worst point on the way (`worst_r`, from the
+//!   practical entry, or the trigger when it did not fill, to the
+//!   lowest low up to the exit candle; daily candles cannot say
+//!   whether that low came before the exit inside the last candle).
+//!
+//! Columns:
+//! `seen_ms,date,symbol,key,kind,trigger,stop,target,alert_action,`
+//! `fomc_last_days,fomc_next_days,cpi_last_days,cpi_next_days,in_window,`
+//! `limit,practical_entry,practical_filled,exit_price,exit_how,`
+//! `result_r,setup_r,worst_r`
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use chrono::{DateTime, Datelike, NaiveDate, Utc};
+use tp_core::stormer::{Exit, Params, Pattern, Side, follow};
+
+use crate::stock_trades::{Stock, buy_limit};
+use crate::stormer_live::key;
+
+const HEADER: &str = "seen_ms,date,symbol,key,kind,trigger,stop,target,alert_action,fomc_last_days,fomc_next_days,cpi_last_days,cpi_next_days,in_window,limit,practical_entry,practical_filled,exit_price,exit_how,result_r,setup_r,worst_r";
+const DAY_MS: i64 = 24 * 3600 * 1000;
+/// Stages older than this are not collected (no backfill of known
+/// outcomes); a daily run only ever adds the last day or two.
+const RECENT_DAYS: i64 = 14;
+/// Calendar days either side of an event that count as inside.
+const WINDOW_DAYS: i64 = 5;
+const ALERT_ACTION: &str =
+    "comprar so se passar do gatilho; depois ordem limitada na abertura seguinte ate o limite";
+
+/// One collected row. Empty fields stay empty in the CSV.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Row {
+    pub seen_ms: i64,
+    pub date: NaiveDate,
+    pub symbol: String,
+    pub key: String,
+    pub kind: &'static str,
+    pub trigger: f64,
+    pub stop: f64,
+    pub target: f64,
+    pub fomc: (Option<i64>, Option<i64>),
+    pub cpi: (Option<i64>, Option<i64>),
+    pub limit: f64,
+    pub practical_entry: Option<f64>,
+    pub practical_filled: Option<bool>,
+    pub exit_price: Option<f64>,
+    pub exit_how: &'static str,
+    pub result_r: Option<f64>,
+    pub setup_r: Option<f64>,
+    pub worst_r: Option<f64>,
+}
+
+impl Row {
+    fn in_window(&self) -> bool {
+        [self.fomc.0, self.fomc.1, self.cpi.0, self.cpi.1]
+            .into_iter()
+            .flatten()
+            .any(|d| d.abs() <= WINDOW_DAYS)
+    }
+
+    fn line(&self) -> String {
+        let num = |v: Option<f64>| v.map_or_else(String::new, |x| format!("{x:.4}"));
+        let days = |v: Option<i64>| v.map_or_else(String::new, |x| x.to_string());
+        format!(
+            "{},{},{},{},{},{:.4},{:.4},{:.4},{},{},{},{},{},{},{:.4},{},{},{},{},{},{},{}",
+            self.seen_ms,
+            self.date.format("%Y-%m-%d"),
+            self.symbol,
+            self.key,
+            self.kind,
+            self.trigger,
+            self.stop,
+            self.target,
+            ALERT_ACTION,
+            days(self.fomc.0),
+            days(self.fomc.1),
+            days(self.cpi.0),
+            days(self.cpi.1),
+            u8::from(self.in_window()),
+            self.limit,
+            num(self.practical_entry),
+            self.practical_filled
+                .map_or_else(String::new, |f| u8::from(f).to_string()),
+            num(self.exit_price),
+            self.exit_how,
+            num(self.result_r),
+            num(self.setup_r),
+            num(self.worst_r),
+        )
+    }
+}
+
+/// FOMC and CPI dates from `config/events.csv` lines (the calendar the
+/// alerts already use; payroll lines are ignored here).
+pub(crate) fn event_dates(lines: &[String]) -> (Vec<NaiveDate>, Vec<NaiveDate>) {
+    let (mut fomc, mut cpi) = (Vec::new(), Vec::new());
+    for line in lines {
+        let mut parts = line.splitn(3, ',');
+        let (Some(date), Some(_time), Some(what)) = (parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let Ok(date) = NaiveDate::parse_from_str(date.trim(), "%Y-%m-%d") else {
+            continue;
+        };
+        if what.contains("FOMC") {
+            fomc.push(date);
+        } else if what.contains("CPI") {
+            cpi.push(date);
+        }
+    }
+    fomc.sort_unstable();
+    cpi.sort_unstable();
+    (fomc, cpi)
+}
+
+/// Signed calendar days to the last event (negative or zero) and the
+/// next one (positive), from `date`. The event day itself counts as
+/// last, distance 0.
+fn distances(events: &[NaiveDate], date: NaiveDate) -> (Option<i64>, Option<i64>) {
+    let last = events
+        .iter()
+        .rev()
+        .find(|e| **e <= date)
+        .map(|e| (*e - date).num_days());
+    let next = events
+        .iter()
+        .find(|e| **e > date)
+        .map(|e| (*e - date).num_days());
+    (last, next)
+}
+
+fn date_of(ms: i64) -> Option<NaiveDate> {
+    DateTime::<Utc>::from_timestamp_millis(ms).map(|d| d.date_naive())
+}
+
+/// The practical buy of a triggered trade, decided at the next open:
+/// (entry candle, entry price) when it fills, `None` when it does not
+/// (stop or target already touched on the entry day, next open above
+/// the limit, or no next candle yet — the caller tells those apart by
+/// whether the next candle exists).
+fn practical(c: &crate::stormer_live::Chart, t: &tp_core::stormer::Trade) -> Option<(usize, f64)> {
+    let trigger = c.bars.get(t.signal_index)?.high;
+    let day = c.bars.get(t.entry_index)?;
+    if day.low <= t.stop || day.high >= t.target {
+        return None;
+    }
+    let next = c.bars.get(t.entry_index + 1)?;
+    (next.open <= buy_limit(trigger, t.stop)).then_some((t.entry_index + 1, next.open))
+}
+
+fn exit_word(how: Exit) -> &'static str {
+    match how {
+        Exit::Stop => "stop",
+        Exit::Target => "alvo",
+        Exit::Time => "prazo",
+        Exit::Open => "aberto",
+    }
+}
+
+/// Rows for every recent stage of every daily trap buy with the trend,
+/// skipping `key|kind` pairs already in `seen` (which gains the new
+/// ones). Pure: the caller appends the rows to the month file.
+pub(crate) fn new_rows(
+    stocks: &[Stock],
+    now_ms: i64,
+    fomc: &[NaiveDate],
+    cpi: &[NaiveDate],
+    seen: &mut BTreeSet<String>,
+) -> Vec<Row> {
+    let mut out = Vec::new();
+    let recent = |ms: i64| ms >= now_ms - RECENT_DAYS * DAY_MS && ms <= now_ms + DAY_MS;
+    for s in stocks {
+        for c in s.charts {
+            if c.tf != "1d" {
+                continue;
+            }
+            // Pending signals and triggered trades, one entry per signal.
+            let mut signals: Vec<(usize, f64, f64, f64)> = c
+                .signals
+                .iter()
+                .filter(|g| g.pattern == Pattern::Trap && g.side == Side::Long && g.with_trend)
+                .map(|g| (g.signal_index, g.trigger, g.stop, g.target))
+                .collect();
+            for t in &c.trades {
+                if t.pattern == Pattern::Trap && t.side == Side::Long && t.with_trend {
+                    if let Some(bar) = c.bars.get(t.signal_index) {
+                        signals.push((t.signal_index, bar.high, t.stop, t.target));
+                    }
+                }
+            }
+            signals.sort_by_key(|(i, ..)| *i);
+            signals.dedup_by_key(|(i, ..)| *i);
+            for (signal_index, trigger, stop, target) in signals {
+                let Some(signal_bar) = c.bars.get(signal_index) else {
+                    continue;
+                };
+                let base = key(s.symbol, c, Pattern::Trap, Side::Long, signal_index);
+                let trade = c.trades.iter().find(|t| {
+                    t.pattern == Pattern::Trap
+                        && t.side == Side::Long
+                        && t.signal_index == signal_index
+                });
+                let mut push = |kind: &'static str,
+                                date_ms: i64,
+                                practical_entry: Option<f64>,
+                                practical_filled: Option<bool>,
+                                exit_price: Option<f64>,
+                                exit_how: &'static str,
+                                result_r: Option<f64>,
+                                setup_r: Option<f64>,
+                                worst_r: Option<f64>,
+                                out: &mut Vec<Row>| {
+                    if !recent(date_ms) || !seen.insert(format!("{base}|{kind}")) {
+                        return;
+                    }
+                    let Some(date) = date_of(date_ms) else {
+                        return;
+                    };
+                    out.push(Row {
+                        seen_ms: now_ms,
+                        date,
+                        symbol: s.symbol.to_owned(),
+                        key: base.clone(),
+                        kind,
+                        trigger,
+                        stop,
+                        target,
+                        fomc: distances(fomc, date),
+                        cpi: distances(cpi, date),
+                        limit: buy_limit(trigger, stop),
+                        practical_entry,
+                        practical_filled,
+                        exit_price,
+                        exit_how,
+                        result_r,
+                        setup_r,
+                        worst_r,
+                    });
+                };
+                push(
+                    "sinal",
+                    c.close_ms(signal_index),
+                    None,
+                    None,
+                    None,
+                    "",
+                    None,
+                    None,
+                    None,
+                    &mut out,
+                );
+                let Some(t) = trade else { continue };
+                push(
+                    "entrou",
+                    c.close_ms(t.entry_index),
+                    None,
+                    None,
+                    None,
+                    "",
+                    None,
+                    None,
+                    None,
+                    &mut out,
+                );
+                // The practical decision exists once the next candle does.
+                if c.bars.get(t.entry_index + 1).is_some() {
+                    let filled = practical(c, t);
+                    push(
+                        "pratica",
+                        c.close_ms(t.entry_index + 1),
+                        filled.map(|(_, price)| price),
+                        Some(filled.is_some()),
+                        None,
+                        "",
+                        None,
+                        None,
+                        None,
+                        &mut out,
+                    );
+                }
+                if t.how != Exit::Open {
+                    let params = Params::with_max_hold(30);
+                    let (result_r, worst_r) = match practical(c, t) {
+                        Some((start, entry)) => {
+                            let risk = entry - t.stop;
+                            let hold = params.max_hold - (start - t.entry_index);
+                            let (exit_index, exit, _) =
+                                follow(&c.bars, start, t.stop, t.target, hold);
+                            let worst = c.bars[start..=exit_index]
+                                .iter()
+                                .map(|b| b.low)
+                                .fold(f64::INFINITY, f64::min);
+                            (
+                                Some((exit - entry) / risk - params.cost * entry / risk),
+                                Some((worst - entry) / risk),
+                            )
+                        }
+                        None => {
+                            let risk = trigger - t.stop;
+                            let worst = c.bars[t.entry_index..=t.exit_index]
+                                .iter()
+                                .map(|b| b.low)
+                                .fold(f64::INFINITY, f64::min);
+                            (None, Some((worst - trigger) / risk))
+                        }
+                    };
+                    push(
+                        "saiu",
+                        c.close_ms(t.exit_index),
+                        practical(c, t).map(|(_, price)| price),
+                        Some(practical(c, t).is_some()),
+                        Some(t.exit),
+                        exit_word(t.how),
+                        result_r,
+                        Some(t.r),
+                        worst_r,
+                        &mut out,
+                    );
+                }
+                let _ = signal_bar;
+            }
+        }
+    }
+    out
+}
+
+fn month_file(dir: &Path, year: i32, month: u32) -> PathBuf {
+    dir.join(format!("{year:04}-{month:02}.csv"))
+}
+
+/// `key|kind` pairs already collected, across every month file.
+fn seen_keys(dir: &Path) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        if path.extension().is_none_or(|e| e != "csv") {
+            continue;
+        }
+        for line in std::fs::read_to_string(&path)
+            .unwrap_or_default()
+            .lines()
+            .skip(1)
+        {
+            let f: Vec<&str> = line.split(',').collect();
+            if f.len() >= 5 {
+                out.insert(format!("{}|{}", f[3], f[4]));
+            }
+        }
+    }
+    out
+}
+
+/// Appends the new stages to this month's file under
+/// `data/live/signals/`. Returns how many rows were added.
+///
+/// # Errors
+///
+/// Returns an error when the file cannot be written.
+pub(crate) fn collect(
+    live_dir: &Path,
+    stocks: &[Stock],
+    now_ms: i64,
+    event_lines: &[String],
+) -> std::io::Result<usize> {
+    let dir = live_dir.join("signals");
+    let (fomc, cpi) = event_dates(event_lines);
+    let mut seen = seen_keys(&dir);
+    let rows = new_rows(stocks, now_ms, &fomc, &cpi, &mut seen);
+    if rows.is_empty() {
+        return Ok(0);
+    }
+    let now = DateTime::<Utc>::from_timestamp_millis(now_ms).unwrap_or_default();
+    let path = month_file(&dir, now.year(), now.month());
+    std::fs::create_dir_all(&dir)?;
+    let mut text = String::new();
+    if !path.exists() {
+        text.push_str(HEADER);
+        text.push('\n');
+    }
+    for r in &rows {
+        text.push_str(&r.line());
+        text.push('\n');
+    }
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)?;
+    std::io::Write::write_all(&mut f, text.as_bytes())?;
+    Ok(rows.len())
+}
+
+/// Counts of the collection, for `tp signal-log`.
+pub(crate) fn summary(lines: &[String]) -> String {
+    let (mut sinal, mut entrou, mut pratica, mut filled, mut saiu) = (0, 0, 0, 0, 0);
+    let (mut inside, mut outside) = (0, 0);
+    for line in lines {
+        let f: Vec<&str> = line.split(',').collect();
+        if f.len() < 22 {
+            continue;
+        }
+        match f[4] {
+            "sinal" => {
+                sinal += 1;
+                if f[13] == "1" {
+                    inside += 1;
+                } else {
+                    outside += 1;
+                }
+            }
+            "entrou" => entrou += 1,
+            "pratica" => {
+                pratica += 1;
+                if f[16] == "1" {
+                    filled += 1;
+                }
+            }
+            "saiu" => saiu += 1,
+            _ => {}
+        }
+    }
+    if sinal == 0 {
+        return "Coleta de sinais vazia. Ela comeca a encher na proxima rodada de `tp markets`."
+            .to_owned();
+    }
+    format!(
+        "Sinais do setup diario coletados: {sinal} ({inside} dentro da janela de FOMC/CPI, {outside} fora), {entrou} entraram, {pratica} compras praticas decididas ({filled} executaram), {saiu} fecharam. Nada decide nada com isso por enquanto: e so coleta, em data/live/signals/."
+    )
+}
+
+/// Prints the collection counts; missing files count as empty.
+pub fn cmd_signal_log(data_dir: &Path) {
+    let dir = data_dir.join("live").join("signals");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .map(|r| r.filter_map(Result::ok).map(|e| e.path()).collect())
+        .unwrap_or_default();
+    files.sort();
+    let lines: Vec<String> = files
+        .iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "csv"))
+        .flat_map(|p| {
+            std::fs::read_to_string(p)
+                .unwrap_or_default()
+                .lines()
+                .skip(1)
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    println!("{}", summary(&lines));
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::float_cmp)]
+mod tests {
+    use super::*;
+    use crate::stormer_live::Chart;
+    use tp_core::intraday::Bar;
+    use tp_core::stormer::scan;
+
+    fn bar(i: usize, open: f64, high: f64, low: f64, close: f64) -> Bar {
+        Bar {
+            open_time_ms: i64::try_from(i).unwrap() * DAY_MS,
+            open,
+            high,
+            low,
+            close,
+            volume: 1.0,
+        }
+    }
+
+    /// Same daily trap as the stock_trades tests: signal on day 130,
+    /// entry on 131, practical buy at the open of 132, target later.
+    fn charts() -> Vec<Chart> {
+        let mut bars: Vec<Bar> = (0..130)
+            .map(|i| {
+                let p = if i < 120 {
+                    f64::from(u32::try_from(i).unwrap())
+                } else {
+                    120.0
+                };
+                let low = if i == 121 { p - 5.0 } else { p - 2.0 };
+                bar(i, p, p + 1.0, low, p)
+            })
+            .collect();
+        bars.push(bar(130, 119.0, 121.0, 114.0, 120.5));
+        bars.push(bar(131, 120.0, 121.5, 118.0, 121.0));
+        bars.push(bar(132, 122.0, 123.0, 119.0, 122.5));
+        bars.push(bar(133, 122.5, 136.0, 121.0, 135.0));
+        let d = scan(&bars, Params::with_max_hold(30));
+        vec![Chart {
+            weekdays_only: true,
+            ..Chart::round_the_clock("1d", DAY_MS, bars, d)
+        }]
+    }
+
+    #[test]
+    fn collects_every_stage_once_with_event_distances() {
+        let charts = charts();
+        let stocks = [Stock {
+            symbol: "AAA",
+            name: "AAA",
+            charts: &charts,
+        }];
+        // Day 130 after 1970-01-01 is 1970-05-11; put a CPI 3 days
+        // after the signal and a FOMC far away.
+        let lines = vec![
+            "1970-05-15,13:30,Inflação dos EUA (CPI)".to_owned(),
+            "1970-06-20,19:00,Decisão de juros do Fed (FOMC)".to_owned(),
+            "1970-05-12,13:30,Relatório de empregos dos EUA (payroll)".to_owned(),
+        ];
+        let (fomc, cpi) = event_dates(&lines);
+        assert_eq!(fomc.len(), 1);
+        assert_eq!(cpi.len(), 1);
+        let now = 134 * DAY_MS;
+        let mut seen = BTreeSet::new();
+        let rows = new_rows(&stocks, now, &fomc, &cpi, &mut seen);
+        let kinds: Vec<&str> = rows.iter().map(|r| r.kind).collect();
+        assert_eq!(kinds, ["sinal", "entrou", "pratica", "saiu"], "{rows:?}");
+        let sinal = &rows[0];
+        assert_eq!(sinal.trigger, 121.0);
+        assert_eq!(sinal.limit, 124.5);
+        assert_eq!(sinal.cpi, (None, Some(3)));
+        assert!(sinal.in_window());
+        let pratica = &rows[2];
+        assert_eq!(pratica.practical_filled, Some(true));
+        assert_eq!(pratica.practical_entry, Some(122.0));
+        let saiu = &rows[3];
+        assert_eq!(saiu.exit_how, "alvo");
+        assert!(saiu.result_r.unwrap() > 0.0);
+        assert!(saiu.worst_r.unwrap() < 0.0);
+        assert!(saiu.setup_r.is_some());
+        // A second run collects nothing new.
+        assert!(new_rows(&stocks, now, &fomc, &cpi, &mut seen).is_empty());
+        // Old stages are not backfilled.
+        let mut fresh = BTreeSet::new();
+        assert!(new_rows(&stocks, now + 60 * DAY_MS, &fomc, &cpi, &mut fresh).is_empty());
+    }
+
+    #[test]
+    fn collect_appends_monthly_csv_and_summary_counts() {
+        let charts = charts();
+        let stocks = [Stock {
+            symbol: "AAA",
+            name: "AAA",
+            charts: &charts,
+        }];
+        let dir = std::env::temp_dir().join(format!("tp-signal-log-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let now = 134 * DAY_MS;
+        assert_eq!(collect(&dir, &stocks, now, &[]).unwrap(), 4);
+        assert_eq!(collect(&dir, &stocks, now, &[]).unwrap(), 0);
+        let text = std::fs::read_to_string(dir.join("signals").join("1970-05.csv")).unwrap();
+        let lines: Vec<String> = text.lines().skip(1).map(str::to_owned).collect();
+        assert_eq!(lines.len(), 4);
+        assert!(lines[0].contains(",sinal,"), "{}", lines[0]);
+        let s = summary(&lines);
+        assert!(s.contains("coletados: 1"), "{s}");
+        assert!(s.contains("1 executaram"), "{s}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
