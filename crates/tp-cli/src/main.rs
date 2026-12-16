@@ -74,6 +74,7 @@ mod dashboard;
 mod day_study;
 mod execution_log;
 mod execution_study;
+mod event_study;
 mod ipo;
 mod longtail;
 mod longtail_chain;
@@ -235,6 +236,14 @@ enum Command {
     /// How much of the daily stock trap's edge is left with late buys
     /// (same day later, next day's open, with a "not above X" rule).
     ExecutionStudy {
+        /// Fixed start of the history (YYYY-MM-DD), as in `refine-study`.
+        #[arg(long, value_parser = parse_from_date)]
+        from: Option<i64>,
+    },
+    /// What happened around the Fed rate decision (FOMC) and US inflation
+    /// (CPI) since 2016: market moves and the daily setup's trades inside
+    /// the event window. Measurement only, no alert.
+    EventStudy {
         /// Fixed start of the history (YYYY-MM-DD), as in `refine-study`.
         #[arg(long, value_parser = parse_from_date)]
         from: Option<i64>,
@@ -455,6 +464,7 @@ async fn main() -> ExitCode {
             Ok(ExitCode::SUCCESS)
         }
         Command::ExecutionStudy { from } => execution_study::cmd_execution_study(from).await,
+        Command::EventStudy { from } => event_study::cmd_event_study(from).await,
         Command::SignalsExport { dry_run, from } => {
             signals_export::cmd_signals_export(&cli.data_dir, dry_run, from).await
         }

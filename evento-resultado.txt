@@ -1,0 +1,120 @@
+O que aconteceu em volta dos dois eventos de data conhecida que mexem com tudo: a decisão de juros do Fed (FOMC) e a inflação dos EUA (CPI), desde 2016. Só medição: nenhum alerta, nenhuma ordem, o setup diário não muda. Regras e fontes escritas antes em research/event-calendar.md.
+Histórico com começo fixo em 01/01/2016 (todo o histórico do Yahoo, cortado nessa data), em vez dos últimos 10 anos.
+S&P 500 no histórico: 2755 pregões.
+S&P 500 (SPY) (SPY): 2755 dias, 572 semanas
+Nasdaq 100 (QQQ) (QQQ): 2755 dias, 572 semanas
+Dow Jones (DIA) (DIA): 2755 dias, 572 semanas
+Russell 2000 (IWM) (IWM): 2755 dias, 572 semanas
+Tecnologia (XLK) (XLK): 2755 dias, 572 semanas
+Financeiro (XLF) (XLF): 2755 dias, 572 semanas
+Energia (XLE) (XLE): 2755 dias, 572 semanas
+Saúde (XLV) (XLV): 2755 dias, 572 semanas
+Consumo básico (XLP) (XLP): 2755 dias, 572 semanas
+Consumo discricionário (XLY) (XLY): 2755 dias, 572 semanas
+Indústria (XLI) (XLI): 2755 dias, 572 semanas
+Utilidades (XLU) (XLU): 2755 dias, 572 semanas
+Materiais (XLB) (XLB): 2755 dias, 572 semanas
+Semicondutores (SMH) (SMH): 2755 dias, 572 semanas
+Ouro (GLD) (GLD): 2755 dias, 572 semanas
+Prata (SLV) (SLV): 2755 dias, 572 semanas
+Brasil em dólar (EWZ) (EWZ): 2755 dias, 572 semanas
+Apple (AAPL): 2755 dias, 572 semanas
+Microsoft (MSFT): 2755 dias, 572 semanas
+Nvidia (NVDA): 2755 dias, 572 semanas
+Amazon (AMZN): 2755 dias, 572 semanas
+Google (GOOGL): 2755 dias, 572 semanas
+Meta (META): 2755 dias, 572 semanas
+Tesla (TSLA): 2755 dias, 572 semanas
+Broadcom (AVGO): 2755 dias, 572 semanas
+AMD (AMD): 2755 dias, 572 semanas
+Oracle (ORCL): 2755 dias, 572 semanas
+Salesforce (CRM): 2755 dias, 572 semanas
+Adobe (ADBE): 2755 dias, 572 semanas
+Netflix (NFLX): 2755 dias, 572 semanas
+Intel (INTC): 2755 dias, 572 semanas
+Cisco (CSCO): 2755 dias, 572 semanas
+Qualcomm (QCOM): 2755 dias, 572 semanas
+Texas Instruments (TXN): 2755 dias, 572 semanas
+IBM (IBM): 2755 dias, 572 semanas
+Palantir (PLTR): 1561 dias, 325 semanas
+Shopify (SHOP): 2755 dias, 572 semanas
+JPMorgan (JPM): 2755 dias, 572 semanas
+Bank of America (BAC): 2755 dias, 572 semanas
+Goldman Sachs (GS): 2755 dias, 572 semanas
+Morgan Stanley (MS): 2755 dias, 572 semanas
+Visa (V): 2755 dias, 572 semanas
+Mastercard (MA): 2755 dias, 572 semanas
+American Express (AXP): 2755 dias, 572 semanas
+BlackRock (BLK): 2755 dias, 572 semanas
+Berkshire Hathaway (BRK-B): 2755 dias, 572 semanas
+Interactive Brokers (IBKR): 2755 dias, 572 semanas
+ExxonMobil (XOM): 2755 dias, 572 semanas
+Chevron (CVX): 2755 dias, 572 semanas
+Eli Lilly (LLY): 2755 dias, 572 semanas
+UnitedHealth (UNH): 2755 dias, 572 semanas
+Johnson & Johnson (JNJ): 2755 dias, 572 semanas
+AbbVie (ABBV): 2755 dias, 572 semanas
+Merck (MRK): 2755 dias, 572 semanas
+Pfizer (PFE): 2755 dias, 572 semanas
+Thermo Fisher (TMO): 2755 dias, 572 semanas
+Abbott (ABT): 2755 dias, 572 semanas
+Amgen (AMGN): 2755 dias, 572 semanas
+Intuitive Surgical (ISRG): 2755 dias, 572 semanas
+Procter & Gamble (PG): 2755 dias, 572 semanas
+Coca-Cola (KO): 2755 dias, 572 semanas
+PepsiCo (PEP): 2755 dias, 572 semanas
+Walmart (WMT): 2755 dias, 572 semanas
+Costco (COST): 2755 dias, 572 semanas
+Home Depot (HD): 2755 dias, 572 semanas
+McDonald's (MCD): 2755 dias, 572 semanas
+Nike (NKE): 2755 dias, 572 semanas
+Starbucks (SBUX): 2755 dias, 572 semanas
+Disney (DIS): 2755 dias, 572 semanas
+AT&T (T): 2755 dias, 572 semanas
+Verizon (VZ): 2755 dias, 572 semanas
+Caterpillar (CAT): 2755 dias, 572 semanas
+Deere (DE): 2755 dias, 572 semanas
+GE Aerospace (GE): 2755 dias, 572 semanas
+Honeywell (HON): 2755 dias, 572 semanas
+Boeing (BA): 2755 dias, 572 semanas
+Lockheed Martin (LMT): 2755 dias, 572 semanas
+Union Pacific (UNP): 2755 dias, 572 semanas
+UPS (UPS): 2755 dias, 572 semanas
+NextEra Energy (NEE): 2755 dias, 572 semanas
+Linde (LIN): 2755 dias, 572 semanas
+AngloGold Ashanti (AU): 2755 dias, 572 semanas
+Gold Fields (GFI): 2755 dias, 572 semanas
+Newmont (NEM): 2755 dias, 572 semanas
+Compras do setup diário do jeito prático (abertura do dia seguinte, até o gatilho + 0,5R): 478.
+
+Decisão de juros do Fed (FOMC): 87 eventos com pregão; a janela de 5 dias antes a 5 depois cobre 957 de 2755 pregões.
+  S&P 500: no dia do evento o movimento típico (mediana) foi +0,53%, média +0,76%; num dia normal, +0,48%. Da véspera da janela até 5 dias depois: mediana +0,73%, média +0,48%. Dia do evento nas duas metades: +0,56% e +0,44%.
+  Nasdaq: no dia do evento o movimento típico (mediana) foi +0,53%, média +1,01%; num dia normal, +0,66%. Da véspera da janela até 5 dias depois: mediana +1,47%, média +0,69%. Dia do evento nas duas metades: +0,58% e +0,33%.
+  BTC: no dia do evento o movimento típico (mediana) foi +1,65%, média +2,52%; num dia normal, +1,80%. Da véspera da janela até 5 dias depois: mediana +0,75%, média +2,20%. Dia do evento nas duas metades: +1,72% e +0,72%.
+Decisão de juros do Fed (FOMC): dentro da janela, 158 compras, média +0,47R, pior -4,56R, pior sequência de 20: -19,81R.
+Decisão de juros do Fed (FOMC): fora da janela, 320 compras, média +0,27R, pior -2,91R, pior sequência de 20: -14,85R.
+Decisão de juros do Fed (FOMC): todas, 478 compras, média +0,34R, pior -4,56R, pior sequência de 20: -15,46R.
+Decisão de juros do Fed (FOMC), até out/2024: dentro 135 compras, média +0,62R, pior -4,56R, pior sequência de 20: -19,81R; fora (a regra de pular a janela) 246 compras, média +0,19R, pior -2,91R, pior sequência de 20: -14,85R; todas 381 compras, média +0,34R, pior -4,56R, pior sequência de 20: -15,46R.
+Decisão de juros do Fed (FOMC), depois de out/2024: dentro 23 compras, média -0,37R, pior -1,70R, pior sequência de 20: -9,94R; fora (a regra de pular a janela) 74 compras, média +0,55R, pior -2,27R, pior sequência de 20: -1,52R; todas 97 compras, média +0,33R, pior -2,27R, pior sequência de 20: -13,12R.
+
+Inflação dos EUA (CPI): 129 eventos com pregão (sem pregão, pulados: 2017-04-14, 2020-04-10); a janela de 5 dias antes a 5 depois cobre 1418 de 2755 pregões.
+  S&P 500: no dia do evento o movimento típico (mediana) foi +0,50%, média +0,78%; num dia normal, +0,51%. Da véspera da janela até 5 dias depois: mediana +0,95%, média +0,41%. Dia do evento nas duas metades: +0,51% e +0,49%.
+  Nasdaq: no dia do evento o movimento típico (mediana) foi +0,68%, média +1,00%; num dia normal, +0,71%. Da véspera da janela até 5 dias depois: mediana +1,16%, média +0,59%. Dia do evento nas duas metades: +0,66% e +0,90%.
+  BTC: no dia do evento o movimento típico (mediana) foi +1,84%, média +2,98%; num dia normal, +1,73%. Da véspera da janela até 5 dias depois: mediana +0,98%, média +2,17%. Dia do evento nas duas metades: +2,02% e +1,69%.
+Inflação dos EUA (CPI): dentro da janela, 240 compras, média +0,27R, pior -4,56R, pior sequência de 20: -15,08R.
+Inflação dos EUA (CPI): fora da janela, 238 compras, média +0,41R, pior -2,35R, pior sequência de 20: -13,75R.
+Inflação dos EUA (CPI): todas, 478 compras, média +0,34R, pior -4,56R, pior sequência de 20: -15,46R.
+Inflação dos EUA (CPI), até out/2024: dentro 199 compras, média +0,26R, pior -4,56R, pior sequência de 20: -15,08R; fora (a regra de pular a janela) 182 compras, média +0,42R, pior -2,35R, pior sequência de 20: -13,75R; todas 381 compras, média +0,34R, pior -4,56R, pior sequência de 20: -15,46R.
+Inflação dos EUA (CPI), depois de out/2024: dentro 41 compras, média +0,28R, pior -2,07R, pior sequência de 20: -3,08R; fora (a regra de pular a janela) 56 compras, média +0,37R, pior -2,27R, pior sequência de 20: -9,60R; todas 97 compras, média +0,33R, pior -2,27R, pior sequência de 20: -13,12R.
+
+Os dois eventos juntos: 216 eventos com pregão (sem pregão, pulados: 2017-04-14, 2020-04-10); a janela de 5 dias antes a 5 depois cobre 1918 de 2755 pregões.
+  S&P 500: no dia do evento o movimento típico (mediana) foi +0,51%, média +0,77%; num dia normal, +0,50%. Da véspera da janela até 5 dias depois: mediana +0,89%, média +0,44%. Dia do evento nas duas metades: +0,53% e +0,45%.
+  Nasdaq: no dia do evento o movimento típico (mediana) foi +0,66%, média +1,01%; num dia normal, +0,67%. Da véspera da janela até 5 dias depois: mediana +1,24%, média +0,63%. Dia do evento nas duas metades: +0,65% e +0,71%.
+  BTC: no dia do evento o movimento típico (mediana) foi +1,77%, média +2,80%; num dia normal, +1,81%. Da véspera da janela até 5 dias depois: mediana +0,87%, média +2,18%. Dia do evento nas duas metades: +1,83% e +1,42%.
+Os dois eventos juntos: dentro da janela, 322 compras, média +0,30R, pior -4,56R, pior sequência de 20: -16,48R.
+Os dois eventos juntos: fora da janela, 156 compras, média +0,42R, pior -2,35R, pior sequência de 20: -11,35R.
+Os dois eventos juntos: todas, 478 compras, média +0,34R, pior -4,56R, pior sequência de 20: -15,46R.
+Os dois eventos juntos, até out/2024: dentro 267 compras, média +0,33R, pior -4,56R, pior sequência de 20: -16,48R; fora (a regra de pular a janela) 114 compras, média +0,37R, pior -2,35R, pior sequência de 20: -11,35R; todas 381 compras, média +0,34R, pior -4,56R, pior sequência de 20: -15,46R.
+Os dois eventos juntos, depois de out/2024: dentro 55 compras, média +0,16R, pior -2,07R, pior sequência de 20: -6,95R; fora (a regra de pular a janela) 42 compras, média +0,56R, pior -2,27R, pior sequência de 20: -7,40R; todas 97 compras, média +0,33R, pior -2,27R, pior sequência de 20: -13,12R.
+
+Leitura honesta: isto é medição, não regra. Pular compra por causa da janela só vira regra se um período novo, ainda não visto, confirmar; até lá o setup segue igual e a página /eventos só mostra o calendário e estes números.
