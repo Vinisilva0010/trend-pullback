@@ -72,9 +72,9 @@ mod crypto_study;
 mod cycle_view;
 mod dashboard;
 mod day_study;
+mod event_study;
 mod execution_log;
 mod execution_study;
-mod event_study;
 mod ipo;
 mod longtail;
 mod longtail_chain;
@@ -89,6 +89,7 @@ mod quality_study;
 mod refine_study;
 mod risk;
 mod runner_study;
+mod signal_log;
 mod signals_export;
 mod smc_live;
 mod sp200_study;
@@ -248,6 +249,9 @@ enum Command {
         #[arg(long, value_parser = parse_from_date)]
         from: Option<i64>,
     },
+    /// Counts of the daily-setup signal collection kept by `tp markets`
+    /// in `data/live/signals/` (collection only, nothing decides with it).
+    SignalLog,
     /// Export every historical trade of the two stock setups that passed,
     /// with numbers known at the signal and the result in R, for research.
     SignalsExport {
@@ -465,6 +469,10 @@ async fn main() -> ExitCode {
         }
         Command::ExecutionStudy { from } => execution_study::cmd_execution_study(from).await,
         Command::EventStudy { from } => event_study::cmd_event_study(from).await,
+        Command::SignalLog => {
+            signal_log::cmd_signal_log(&cli.data_dir);
+            Ok(ExitCode::SUCCESS)
+        }
         Command::SignalsExport { dry_run, from } => {
             signals_export::cmd_signals_export(&cli.data_dir, dry_run, from).await
         }
