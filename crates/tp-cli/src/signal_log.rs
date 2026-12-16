@@ -35,16 +35,35 @@
 //!   lowest low up to the exit candle; daily candles cannot say
 //!   whether that low came before the exit inside the last candle).
 //!
+//! Block 2 (16 Dec 2026): the context of the signal day is collected
+//! too, in `data/live/signals-context/YYYY-MM.csv`, one row per
+//! signal, keyed by the same `key`. Context that is not recorded live
+//! is lost forever, while a page to look at it can come later; that is
+//! why this block came before a collection page, and before an
+//! earnings study, whose historical dates have no reliable free
+//! point-in-time source. Fields, all known at the signal close, no
+//! lookahead: sector (the map `risk::sector` already uses), weekday,
+//! close, ATR(14) and it as a share of price, stop distance in ATRs,
+//! signal-candle range as a share of price, volume against its 20-day
+//! average, distance to the 8- and 80-day averages, 5- and 20-day
+//! returns, distance from the 60-day high, the same day's SPY and QQQ
+//! 1- and 5-day returns and distance to their 80-day average, and the
+//! days to the company's next earnings as known in the run (the
+//! Nasdaq calendar the alerts already fetch, 14 days ahead; empty
+//! means no earnings known inside that window, not proof there are
+//! none). Nothing reads this file yet either.
+//!
 //! Columns:
 //! `seen_ms,date,symbol,key,kind,trigger,stop,target,alert_action,`
 //! `fomc_last_days,fomc_next_days,cpi_last_days,cpi_next_days,in_window,`
 //! `limit,practical_entry,practical_filled,exit_price,exit_how,`
 //! `result_r,setup_r,worst_r`
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
+use tp_data::earnings::When;
 use tp_core::stormer::{Exit, Params, Pattern, Side, follow};
 
 use crate::stock_trades::{Stock, buy_limit};
@@ -358,6 +377,240 @@ pub(crate) fn new_rows(
     out
 }
 
+const CONTEXT_HEADER: &str = "seen_ms,date,symbol,key,sector,weekday,close,atr14,atr_pct,stop_atrs,range_pct,volume_ratio20,dist_ma8_pct,dist_ma80_pct,ret5_pct,ret20_pct,from_high60_pct,spy_ret1_pct,spy_ret5_pct,spy_dist_ma80_pct,qqq_ret1_pct,qqq_ret5_pct,qqq_dist_ma80_pct,earnings_next_days,earnings_when";
+
+/// One context row: what the signal day looked like, known at its
+/// close. Empty fields stay empty in the CSV.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ContextRow {
+    pub seen_ms: i64,
+    pub date: NaiveDate,
+    pub symbol: String,
+    pub key: String,
+    pub sector: String,
+    pub weekday: u32,
+    pub close: f64,
+    pub atr14: Option<f64>,
+    pub stop_atrs: Option<f64>,
+    pub range_pct: f64,
+    pub volume_ratio20: Option<f64>,
+    pub dist_ma8_pct: Option<f64>,
+    pub dist_ma80_pct: Option<f64>,
+    pub ret5_pct: Option<f64>,
+    pub ret20_pct: Option<f64>,
+    pub from_high60_pct: Option<f64>,
+    pub spy: (Option<f64>, Option<f64>, Option<f64>),
+    pub qqq: (Option<f64>, Option<f64>, Option<f64>),
+    pub earnings_days: Option<i64>,
+    pub earnings_when: &'static str,
+}
+
+impl ContextRow {
+    fn line(&self) -> String {
+        let num = |v: Option<f64>| v.map_or_else(String::new, |x| format!("{x:.4}"));
+        let pct = |v: Option<f64>| v.map(|x| x * 100.0);
+        format!(
+            "{},{},{},{},{},{},{:.4},{},{},{},{:.4},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+            self.seen_ms,
+            self.date.format("%Y-%m-%d"),
+            self.symbol,
+            self.key,
+            self.sector,
+            self.weekday,
+            self.close,
+            num(self.atr14),
+            num(pct(self.atr14.map(|a| a / self.close))),
+            num(self.stop_atrs),
+            self.range_pct * 100.0,
+            num(self.volume_ratio20),
+            num(pct(self.dist_ma8_pct)),
+            num(pct(self.dist_ma80_pct)),
+            num(pct(self.ret5_pct)),
+            num(pct(self.ret20_pct)),
+            num(pct(self.from_high60_pct)),
+            num(pct(self.spy.0)),
+            num(pct(self.spy.1)),
+            num(pct(self.spy.2)),
+            num(pct(self.qqq.0)),
+            num(pct(self.qqq.1)),
+            num(pct(self.qqq.2)),
+            self.earnings_days
+                .map_or_else(String::new, |d| d.to_string()),
+            self.earnings_when,
+        )
+    }
+}
+
+fn sma(bars: &[tp_core::intraday::Bar], end: usize, n: usize) -> Option<f64> {
+    if end + 1 < n {
+        return None;
+    }
+    let window = &bars[end + 1 - n..=end];
+    Some(window.iter().map(|b| b.close).sum::<f64>() / f64::from(u32::try_from(n).ok()?))
+}
+
+fn ret(bars: &[tp_core::intraday::Bar], end: usize, back: usize) -> Option<f64> {
+    let then = bars.get(end.checked_sub(back)?)?.close;
+    (then > 0.0).then(|| bars[end].close / then - 1.0)
+}
+
+/// SPY/QQQ context on the signal date: 1- and 5-day returns and
+/// distance to the 80-day average, from the last bar on or before it.
+fn market_context(
+    stocks: &[Stock],
+    symbol: &str,
+    date: NaiveDate,
+) -> (Option<f64>, Option<f64>, Option<f64>) {
+    let Some(stock) = stocks.iter().find(|s| s.symbol == symbol) else {
+        return (None, None, None);
+    };
+    let Some(chart) = stock.charts.iter().find(|c| c.tf == "1d") else {
+        return (None, None, None);
+    };
+    let Some(end) = chart
+        .bars
+        .iter()
+        .rposition(|b| date_of(b.open_time_ms).is_some_and(|d| d <= date))
+    else {
+        return (None, None, None);
+    };
+    (
+        ret(&chart.bars, end, 1),
+        ret(&chart.bars, end, 5),
+        sma(&chart.bars, end, 80).map(|m| chart.bars[end].close / m - 1.0),
+    )
+}
+
+/// Context rows for every recent daily trap signal not in `seen`
+/// (which gains the new keys). Pure: the caller appends them.
+pub(crate) fn new_context_rows(
+    stocks: &[Stock],
+    now_ms: i64,
+    earnings: &BTreeMap<String, (NaiveDate, When)>,
+    seen: &mut BTreeSet<String>,
+) -> Vec<ContextRow> {
+    let mut out = Vec::new();
+    let recent = |ms: i64| ms >= now_ms - RECENT_DAYS * DAY_MS && ms <= now_ms + DAY_MS;
+    for s in stocks {
+        for c in s.charts {
+            if c.tf != "1d" {
+                continue;
+            }
+            let mut signals: Vec<(usize, f64, f64)> = c
+                .signals
+                .iter()
+                .filter(|g| g.pattern == Pattern::Trap && g.side == Side::Long && g.with_trend)
+                .map(|g| (g.signal_index, g.trigger, g.stop))
+                .collect();
+            for t in &c.trades {
+                if t.pattern == Pattern::Trap
+                    && t.side == Side::Long
+                    && t.with_trend
+                    && let Some(bar) = c.bars.get(t.signal_index)
+                {
+                    signals.push((t.signal_index, bar.high, t.stop));
+                }
+            }
+            signals.sort_by_key(|(i, ..)| *i);
+            signals.dedup_by_key(|(i, ..)| *i);
+            for (signal_index, trigger, stop) in signals {
+                if !recent(c.close_ms(signal_index)) {
+                    continue;
+                }
+                let base = key(s.symbol, c, Pattern::Trap, Side::Long, signal_index);
+                if !seen.insert(base.clone()) {
+                    continue;
+                }
+                let (Some(bar), Some(date)) = (
+                    c.bars.get(signal_index),
+                    date_of(c.bars[signal_index].open_time_ms),
+                ) else {
+                    continue;
+                };
+                let atr14 = tp_core::runner::atr(&c.bars, 14)
+                    .get(signal_index)
+                    .copied()
+                    .flatten()
+                    .filter(|a| *a > 0.0);
+                let volume_ratio20 = if signal_index >= 20 {
+                    let avg = c.bars[signal_index - 20..signal_index]
+                        .iter()
+                        .map(|b| b.volume)
+                        .sum::<f64>()
+                        / 20.0;
+                    (avg > 0.0).then(|| bar.volume / avg)
+                } else {
+                    None
+                };
+                let from_high60_pct = if signal_index >= 59 {
+                    let high = c.bars[signal_index - 59..=signal_index]
+                        .iter()
+                        .map(|b| b.high)
+                        .fold(f64::NEG_INFINITY, f64::max);
+                    (high > 0.0).then(|| bar.close / high - 1.0)
+                } else {
+                    None
+                };
+                let (earnings_days, earnings_when) = match earnings.get(s.symbol) {
+                    Some((day, when)) => (Some((*day - date).num_days()), when.pt()),
+                    None => (None, ""),
+                };
+                out.push(ContextRow {
+                    seen_ms: now_ms,
+                    date,
+                    symbol: s.symbol.to_owned(),
+                    key: base,
+                    sector: crate::risk::sector(s.symbol)
+                        .unwrap_or("")
+                        .replace(',', ";"),
+                    weekday: date.weekday().num_days_from_monday() + 1,
+                    close: bar.close,
+                    atr14,
+                    stop_atrs: atr14.map(|a| (trigger - stop) / a),
+                    range_pct: (bar.high - bar.low) / bar.close,
+                    volume_ratio20,
+                    dist_ma8_pct: sma(&c.bars, signal_index, 8).map(|m| bar.close / m - 1.0),
+                    dist_ma80_pct: sma(&c.bars, signal_index, 80).map(|m| bar.close / m - 1.0),
+                    ret5_pct: ret(&c.bars, signal_index, 5),
+                    ret20_pct: ret(&c.bars, signal_index, 20),
+                    from_high60_pct,
+                    spy: market_context(stocks, "SPY", date),
+                    qqq: market_context(stocks, "QQQ", date),
+                    earnings_days,
+                    earnings_when,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Keys already collected in a context directory, across month files.
+fn seen_context_keys(dir: &Path) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        if path.extension().is_none_or(|e| e != "csv") {
+            continue;
+        }
+        for line in std::fs::read_to_string(&path)
+            .unwrap_or_default()
+            .lines()
+            .skip(1)
+        {
+            let f: Vec<&str> = line.split(',').collect();
+            if f.len() >= 4 {
+                out.insert(f[3].to_owned());
+            }
+        }
+    }
+    out
+}
+
+
 fn month_file(dir: &Path, year: i32, month: u32) -> PathBuf {
     dir.join(format!("{year:04}-{month:02}.csv"))
 }
@@ -398,36 +651,63 @@ pub(crate) fn collect(
     stocks: &[Stock],
     now_ms: i64,
     event_lines: &[String],
+    earnings: &BTreeMap<String, (NaiveDate, When)>,
 ) -> std::io::Result<usize> {
     let dir = live_dir.join("signals");
     let (fomc, cpi) = event_dates(event_lines);
     let mut seen = seen_keys(&dir);
     let rows = new_rows(stocks, now_ms, &fomc, &cpi, &mut seen);
-    if rows.is_empty() {
+    let context_dir = live_dir.join("signals-context");
+    let mut seen_context = seen_context_keys(&context_dir);
+    let context = new_context_rows(stocks, now_ms, earnings, &mut seen_context);
+    if rows.is_empty() && context.is_empty() {
         return Ok(0);
     }
     let now = DateTime::<Utc>::from_timestamp_millis(now_ms).unwrap_or_default();
-    let path = month_file(&dir, now.year(), now.month());
-    std::fs::create_dir_all(&dir)?;
-    let mut text = String::new();
-    if !path.exists() {
-        text.push_str(HEADER);
-        text.push('\n');
+    let mut added = 0;
+    if !rows.is_empty() {
+        let path = month_file(&dir, now.year(), now.month());
+        std::fs::create_dir_all(&dir)?;
+        let mut text = String::new();
+        if !path.exists() {
+            text.push_str(HEADER);
+            text.push('\n');
+        }
+        for r in &rows {
+            text.push_str(&r.line());
+            text.push('\n');
+        }
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)?;
+        std::io::Write::write_all(&mut f, text.as_bytes())?;
+        added += rows.len();
     }
-    for r in &rows {
-        text.push_str(&r.line());
-        text.push('\n');
+    if !context.is_empty() {
+        let path = month_file(&context_dir, now.year(), now.month());
+        std::fs::create_dir_all(&context_dir)?;
+        let mut text = String::new();
+        if !path.exists() {
+            text.push_str(CONTEXT_HEADER);
+            text.push('\n');
+        }
+        for r in &context {
+            text.push_str(&r.line());
+            text.push('\n');
+        }
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)?;
+        std::io::Write::write_all(&mut f, text.as_bytes())?;
+        added += context.len();
     }
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)?;
-    std::io::Write::write_all(&mut f, text.as_bytes())?;
-    Ok(rows.len())
+    Ok(added)
 }
 
 /// Counts of the collection, for `tp signal-log`.
-pub(crate) fn summary(lines: &[String]) -> String {
+pub(crate) fn summary(lines: &[String], context_rows: usize) -> String {
     let (mut sinal, mut entrou, mut pratica, mut filled, mut saiu) = (0, 0, 0, 0, 0);
     let (mut inside, mut outside) = (0, 0);
     for line in lines {
@@ -460,7 +740,7 @@ pub(crate) fn summary(lines: &[String]) -> String {
             .to_owned();
     }
     format!(
-        "Sinais do setup diario coletados: {sinal} ({inside} dentro da janela de FOMC/CPI, {outside} fora), {entrou} entraram, {pratica} compras praticas decididas ({filled} executaram), {saiu} fecharam. Nada decide nada com isso por enquanto: e so coleta, em data/live/signals/."
+        "Sinais do setup diario coletados: {sinal} ({inside} dentro da janela de FOMC/CPI, {outside} fora), {entrou} entraram, {pratica} compras praticas decididas ({filled} executaram), {saiu} fecharam, {context_rows} linhas de contexto do dia do sinal. Nada decide nada com isso por enquanto: e so coleta, em data/live/signals/ e data/live/signals-context/."
     )
 }
 
@@ -483,7 +763,23 @@ pub fn cmd_signal_log(data_dir: &Path) {
                 .collect::<Vec<_>>()
         })
         .collect();
-    println!("{}", summary(&lines));
+    let context_dir = data_dir.join("live").join("signals-context");
+    let context_rows = std::fs::read_dir(&context_dir)
+        .map(|r| {
+            r.filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "csv"))
+                .map(|p| {
+                    std::fs::read_to_string(&p)
+                        .unwrap_or_default()
+                        .lines()
+                        .count()
+                        .saturating_sub(1)
+                })
+                .sum::<usize>()
+        })
+        .unwrap_or_default();
+    println!("{}", summary(&lines, context_rows));
 }
 
 #[cfg(test)]
@@ -584,15 +880,68 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tp-signal-log-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let now = 134 * DAY_MS;
-        assert_eq!(collect(&dir, &stocks, now, &[]).unwrap(), 4);
-        assert_eq!(collect(&dir, &stocks, now, &[]).unwrap(), 0);
+        assert_eq!(collect(&dir, &stocks, now, &[], &BTreeMap::new()).unwrap(), 5);
+        assert_eq!(collect(&dir, &stocks, now, &[], &BTreeMap::new()).unwrap(), 0);
         let text = std::fs::read_to_string(dir.join("signals").join("1970-05.csv")).unwrap();
         let lines: Vec<String> = text.lines().skip(1).map(str::to_owned).collect();
         assert_eq!(lines.len(), 4);
         assert!(lines[0].contains(",sinal,"), "{}", lines[0]);
-        let s = summary(&lines);
+        let s = summary(&lines, 1);
         assert!(s.contains("coletados: 1"), "{s}");
         assert!(s.contains("1 executaram"), "{s}");
+        let context = std::fs::read_to_string(
+            dir.join("signals-context").join("1970-05.csv"),
+        )
+        .unwrap();
+        let context_lines: Vec<&str> = context.lines().skip(1).collect();
+        assert_eq!(context_lines.len(), 1, "{context}");
+        assert!(context_lines[0].contains(",AAA,"), "{}", context_lines[0]);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+    #[test]
+    fn context_records_sector_market_and_earnings_once() {
+        let spy_charts = charts();
+        let charts = charts();
+        let stocks = [
+            Stock {
+                symbol: "NVDA",
+                name: "NVDA",
+                charts: &charts,
+            },
+            Stock {
+                symbol: "SPY",
+                name: "SPY",
+                charts: &spy_charts,
+            },
+        ];
+        // Signal day 130 is 1970-05-11; earnings 4 days later.
+        let mut earnings = BTreeMap::new();
+        earnings.insert(
+            "NVDA".to_owned(),
+            (
+                NaiveDate::from_ymd_opt(1970, 5, 15).unwrap(),
+                When::AfterClose,
+            ),
+        );
+        let now = 134 * DAY_MS;
+        let mut seen = BTreeSet::new();
+        let rows = new_context_rows(&stocks, now, &earnings, &mut seen);
+        let nvda = rows.iter().find(|r| r.symbol == "NVDA").unwrap();
+        assert_eq!(nvda.sector, "semicondutores");
+        assert_eq!(nvda.earnings_days, Some(4));
+        assert_eq!(nvda.earnings_when, "depois do fechamento");
+        assert!(nvda.atr14.is_some_and(|a| a > 0.0));
+        assert!(nvda.stop_atrs.is_some_and(|a| a > 0.0));
+        assert!(nvda.dist_ma80_pct.is_some());
+        assert!(nvda.spy.2.is_some());
+        assert!(nvda.qqq.2.is_none());
+        assert_eq!(nvda.line().split(',').count(), 25);
+        // A second run collects nothing new, and old signals are not
+        // backfilled with context whose outcome is already known.
+        assert!(new_context_rows(&stocks, now, &earnings, &mut seen).is_empty());
+        let mut fresh = BTreeSet::new();
+        assert!(
+            new_context_rows(&stocks, now + 60 * DAY_MS, &earnings, &mut fresh).is_empty()
+        );
     }
 }

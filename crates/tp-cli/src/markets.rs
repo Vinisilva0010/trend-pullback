@@ -512,14 +512,17 @@ pub async fn cmd_markets(data_dir: &Path, dry_run: bool, notify: bool) -> CliRes
         eprintln!("warning: {}: {e}", crate::execution_log::FILE);
     }
     // Live collection of every daily-setup signal, inside and outside
-    // the FOMC/CPI window. It only records: no alert, book or order
-    // reads it, and a failure here never stops the run.
+    // the FOMC/CPI window, plus the context of the signal day (sector,
+    // volatility, averages, SPY/QQQ, days to earnings). It only
+    // records: no alert, book or order reads it, and a failure here
+    // never stops the run.
     if !dry_run
         && let Err(e) = crate::signal_log::collect(
             &live_dir,
             &stocks,
             now,
             &crate::config_lines("config/events.csv"),
+            &risks.earnings,
         )
     {
         eprintln!("warning: signals: {e}");
