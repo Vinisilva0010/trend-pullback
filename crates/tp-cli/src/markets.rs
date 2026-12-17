@@ -630,6 +630,9 @@ pub async fn cmd_markets(data_dir: &Path, dry_run: bool, notify: bool) -> CliRes
     if let Some((_, value)) = quality {
         data["quality"] = value;
     }
+    // Live signal collection counts for the /coleta page: read-only
+    // summary of the CSVs the collect step above appends to.
+    data["collection"] = crate::signal_log::collection_json(&live_dir, now);
     data["ipos"] = ipo::ipos_json(&calendar, &loaded, today);
     // The cloud watch of the dashboard checks these during the session.
     data["watch"] = Value::Array(

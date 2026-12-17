@@ -53,6 +53,11 @@
 //! means no earnings known inside that window, not proof there are
 //! none). Nothing reads this file yet either.
 //!
+//! The daily run also publishes a count summary of the collection
+//! inside the markets JSON (`collection_json`), so the dashboard
+//! page `/coleta` can show it growing. The CSVs stay the source of
+//! truth; the summary only counts them.
+//!
 //! Columns:
 //! `seen_ms,date,symbol,key,kind,trigger,stop,target,alert_action,`
 //! `fomc_last_days,fomc_next_days,cpi_last_days,cpi_next_days,in_window,`
@@ -63,6 +68,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
+use serde_json::{Value, json};
 use tp_data::earnings::When;
 use tp_core::stormer::{Exit, Params, Pattern, Side, follow};
 
@@ -782,6 +788,155 @@ pub fn cmd_signal_log(data_dir: &Path) {
     println!("{}", summary(&lines, context_rows));
 }
 
+/// Counts of the collection for the dashboard page (`/coleta`),
+/// published inside the markets JSON the daily run already sends.
+/// Reading only: the CSVs on this computer stay the source of truth,
+/// and a missing directory publishes honest zeros. A closed practical
+/// buy is a `saiu` row with a `result_r`; its inside/outside side is
+/// the side of its signal day (the `sinal` row of the same key), not
+/// of the exit day.
+pub(crate) fn collection_json(live_dir: &Path, now_ms: i64) -> Value {
+    let read_lines = |dir: &Path| -> Vec<String> {
+        let mut files: Vec<PathBuf> = match std::fs::read_dir(dir) {
+            Ok(entries) => entries.filter_map(Result::ok).map(|e| e.path()).collect(),
+            Err(_) => Vec::new(),
+        };
+        files.sort();
+        files
+            .iter()
+            .filter(|p| p.extension().is_some_and(|e| e == "csv"))
+            .flat_map(|p| {
+                std::fs::read_to_string(p)
+                    .unwrap_or_default()
+                    .lines()
+                    .skip(1)
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    let lines = read_lines(&live_dir.join("signals"));
+    let context_rows = read_lines(&live_dir.join("signals-context")).len();
+    collection_value(&lines, context_rows, now_ms)
+}
+
+/// The published summary itself, pure over the CSV lines so it can be
+/// tested without files. `target_closed` and `target_months` repeat
+/// the criterion written in `research/signal-context.md` before the
+/// data: measure at 100 closed practical buys or 12 months.
+#[allow(clippy::too_many_lines)] // one count per stage and side, in reading order
+fn collection_value(lines: &[String], context_rows: usize, now_ms: i64) -> Value {
+    // Signal-day side per key, for attributing later stages.
+    let mut side: BTreeMap<&str, bool> = BTreeMap::new();
+    for line in lines {
+        let f: Vec<&str> = line.split(',').collect();
+        if f.len() >= 22 && f[4] == "sinal" {
+            side.insert(f[3], f[13] == "1");
+        }
+    }
+    let (mut signals, mut entered, mut decided, mut filled, mut closed) = (0, 0, 0, 0, 0);
+    let (mut closed_practical, mut wins, mut losses) = (0, 0, 0);
+    let mut total_r = 0.0;
+    let (mut inside_signals, mut inside_closed, mut inside_r) = (0, 0, 0.0);
+    let (mut outside_signals, mut outside_closed, mut outside_r) = (0, 0, 0.0);
+    let (mut started_ms, mut last_seen_ms) = (None::<i64>, None::<i64>);
+    let mut recent: Vec<(i64, String, String, String, bool, Option<f64>)> = Vec::new();
+    for line in lines {
+        let f: Vec<&str> = line.split(',').collect();
+        if f.len() < 22 {
+            continue;
+        }
+        let seen_ms: i64 = f[0].parse().unwrap_or(0);
+        last_seen_ms = Some(last_seen_ms.map_or(seen_ms, |m: i64| m.max(seen_ms)));
+        let in_window = side.get(f[3]).copied().unwrap_or(f[13] == "1");
+        let result_r: Option<f64> = f[19].parse().ok();
+        match f[4] {
+            "sinal" => {
+                signals += 1;
+                started_ms = Some(started_ms.map_or(seen_ms, |m: i64| m.min(seen_ms)));
+                if in_window {
+                    inside_signals += 1;
+                } else {
+                    outside_signals += 1;
+                }
+            }
+            "entrou" => entered += 1,
+            "pratica" => {
+                decided += 1;
+                if f[16] == "1" {
+                    filled += 1;
+                }
+            }
+            "saiu" => {
+                closed += 1;
+                if let Some(r) = result_r {
+                    closed_practical += 1;
+                    total_r += r;
+                    if r > 0.0 {
+                        wins += 1;
+                    } else if r < 0.0 {
+                        losses += 1;
+                    }
+                    if in_window {
+                        inside_closed += 1;
+                        inside_r += r;
+                    } else {
+                        outside_closed += 1;
+                        outside_r += r;
+                    }
+                }
+            }
+            _ => continue,
+        }
+        recent.push((
+            seen_ms,
+            f[1].to_owned(),
+            f[2].to_owned(),
+            f[4].to_owned(),
+            in_window,
+            result_r,
+        ));
+    }
+    recent.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    let round = |r: f64| (r * 10_000.0).round() / 10_000.0;
+    json!({
+        "observation_only": true,
+        "updated_ms": now_ms,
+        "started_ms": started_ms,
+        "last_seen_ms": last_seen_ms,
+        "signals": signals,
+        "entered": entered,
+        "practical_decided": decided,
+        "practical_filled": filled,
+        "closed": closed,
+        "closed_practical": closed_practical,
+        "wins": wins,
+        "losses": losses,
+        "total_r": round(total_r),
+        "context_rows": context_rows,
+        "inside": {
+            "signals": inside_signals,
+            "closed_practical": inside_closed,
+            "total_r": round(inside_r),
+        },
+        "outside": {
+            "signals": outside_signals,
+            "closed_practical": outside_closed,
+            "total_r": round(outside_r),
+        },
+        "target_closed": 100,
+        "target_months": 12,
+        "recent": recent.iter().take(12).map(|(seen_ms, date, symbol, kind, in_window, result_r)| json!({
+            "seen_ms": seen_ms,
+            "date": date,
+            "symbol": symbol,
+            "kind": kind,
+            "in_window": in_window,
+            "result_r": result_r.map(round),
+        })).collect::<Vec<_>>(),
+    })
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::float_cmp)]
 mod tests {
@@ -943,5 +1098,53 @@ mod tests {
         assert!(
             new_context_rows(&stocks, now + 60 * DAY_MS, &earnings, &mut fresh).is_empty()
         );
+    }
+
+    #[test]
+    fn collection_value_counts_stages_and_attributes_side_by_signal_day() {
+        let line = |seen: i64, date: &str, sym: &str, key: &str, kind: &str,
+                    in_window: u8, filled: &str, result: &str| {
+            format!(
+                "{seen},{date},{sym},{key},{kind},100,90,130,acao,,,,,{in_window},105,,{filled},,,{result},,"
+            )
+        };
+        // AAA signaled inside the window and closed outside it: the
+        // result still counts as inside. BBB signaled outside, its
+        // practical buy did not fill, so its exit has no result.
+        let lines = vec![
+            line(1000, "2026-12-16", "AAA", "k1", "sinal", 1, "", ""),
+            line(1000, "2026-12-17", "AAA", "k1", "entrou", 1, "", ""),
+            line(2000, "2026-12-18", "AAA", "k1", "pratica", 0, "1", ""),
+            line(3000, "2027-01-05", "AAA", "k1", "saiu", 0, "1", "2.5"),
+            line(1500, "2026-12-16", "BBB", "k2", "sinal", 0, "", ""),
+            line(1500, "2026-12-17", "BBB", "k2", "entrou", 0, "", ""),
+            line(2500, "2026-12-18", "BBB", "k2", "pratica", 0, "0", ""),
+            line(3500, "2027-01-06", "BBB", "k2", "saiu", 0, "0", ""),
+            "broken,line".to_owned(),
+        ];
+        let v = collection_value(&lines, 2, 9999);
+        assert_eq!(v["signals"], 2);
+        assert_eq!(v["entered"], 2);
+        assert_eq!(v["practical_decided"], 2);
+        assert_eq!(v["practical_filled"], 1);
+        assert_eq!(v["closed"], 2);
+        assert_eq!(v["closed_practical"], 1);
+        assert_eq!(v["wins"], 1);
+        assert_eq!(v["total_r"], 2.5);
+        assert_eq!(v["context_rows"], 2);
+        assert_eq!(v["inside"]["signals"], 1);
+        assert_eq!(v["inside"]["closed_practical"], 1);
+        assert_eq!(v["inside"]["total_r"], 2.5);
+        assert_eq!(v["outside"]["signals"], 1);
+        assert_eq!(v["outside"]["closed_practical"], 0);
+        assert_eq!(v["started_ms"], 1000);
+        assert_eq!(v["target_closed"], 100);
+        assert_eq!(v["recent"][0]["symbol"], "BBB");
+        // Empty collection publishes honest zeros, not a missing key.
+        let empty = collection_value(&[], 0, 42);
+        assert_eq!(empty["signals"], 0);
+        assert_eq!(empty["total_r"], 0.0);
+        assert!(empty["started_ms"].is_null());
+        assert_eq!(empty["recent"].as_array().unwrap().len(), 0);
     }
 }
