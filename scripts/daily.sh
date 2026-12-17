@@ -4,6 +4,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data/live
+# A pull alone does not change what runs: this script executes the
+# compiled binary. Rebuild when the source is newer than the binary,
+# so merged code reaches the daily run without a manual build step.
+# A failed build never stops the run: the old binary still runs and
+# the failure lands in the same log.
+{
+  if command -v cargo >/dev/null 2>&1 && { [ ! -x target/release/tp ] || \
+     [ -n "$(find crates Cargo.toml Cargo.lock -newer target/release/tp -print -quit 2>/dev/null)" ]; }; then
+    echo "=== build $(date -Is): codigo mais novo que o binario, recompilando ==="
+    cargo build -q --release || echo "warning: build falhou, rodando com o binario anterior"
+  fi
+} >> data/live/run.log 2>&1
 {
   echo "=== $(date -Is) ==="
   code=0
