@@ -23,7 +23,7 @@ function FunnelStep({
   max: number;
   tone: string;
 }) {
-  const pct = value == null || max <= 0 ? 0 : Math.max(2, (value / max) * 100);
+  const pct = value == null || max <= 0 ? 0 : Math.min(100, Math.max(2, (value / max) * 100));
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">

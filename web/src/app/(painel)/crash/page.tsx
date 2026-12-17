@@ -64,14 +64,16 @@ export default async function CrashPage() {
   const crash = markets?.crash_risk ?? null;
   const cap = markets?.capitulation ?? null;
   const quality = markets?.quality ?? null;
-  const hasData = Boolean(crash || cap);
+  const hasData = Boolean(cap);
   const fired = Math.round((cap?.ladder_released ?? 0) * 5);
   const next = LADDER[fired];
   const dd = cap?.drawdown ?? null;
   const panic = cap?.score ?? null;
 
   const headline = !hasData
-    ? "Sem número de hoje ainda. Não compre por esta página."
+    ? crash
+      ? "Falta o número do pânico de hoje. Não compre por esta página."
+      : "Sem número de hoje ainda. Não compre por esta página."
     : fired === 0
       ? "Hoje: não comprar nada. Esperar."
       : fired >= 5
@@ -79,7 +81,9 @@ export default async function CrashPage() {
         : `Hoje: já era para ter comprado ${fired * 20}% do dinheiro guardado. A próxima parte ainda não.`;
 
   const why = !hasData
-    ? "Os números aparecem quando a ferramenta roda no seu computador, todo dia depois das 21h15 ou na mão. O gráfico abaixo já vale."
+    ? crash
+      ? `O perigo de crash chegou (${crash.score.toFixed(0)} de 100), mas quem manda comprar é a escada, que junta queda com pânico de venda, e esse número não veio nesta rodada. Sem ele, nenhuma parte está liberada nem inventada aqui.`
+      : "Os números aparecem quando a ferramenta roda no seu computador, todo dia depois das 21h15 ou na mão. O gráfico abaixo já vale."
     : fired === 0 && next
       ? `O mercado americano caiu ${dd?.toFixed(1)}% desde o topo e o pânico de venda está em ${panic?.toFixed(0)} de 100. A primeira compra, 20% do dinheiro, só quando a queda chegar a ${next[0]}% e o pânico a ${next[1]}. Os dois juntos.`
       : next
@@ -114,7 +118,11 @@ export default async function CrashPage() {
         Cada degrau compra 20% do dinheiro guardado. A escada existe para você não gastar tudo cedo demais: em 2008,
         quem comprou tudo na primeira queda perdeu 51% no caminho; quem seguiu a escada, 30%.
       </p>
-      <LadderSteps released={cap?.ladder_released ?? 0} drawdown={dd} capScore={panic} />
+      {cap ? (
+        <LadderSteps released={cap.ladder_released} drawdown={dd} capScore={panic} />
+      ) : (
+        <p className="rounded border-2 border-ink p-4 font-bold">Escada sem número de hoje: nenhuma parte é mostrada como comprada ou liberada sem o dado do pânico.</p>
+      )}
 
       <SectionTitle>Os três números de hoje</SectionTitle>
       <div className="grid gap-3 md:grid-cols-3">

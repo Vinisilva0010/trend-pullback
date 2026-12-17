@@ -39,6 +39,12 @@ describe("collectionView", () => {
     expect(v.criterionReached).toBe(false);
   });
 
+  it("orphan closed buys do not read as no signals and bar caps at 100", () => {
+    const v = collectionView({ ...base, signals: 0, closed_practical: 150 }, Date.UTC(2027, 2, 1));
+    expect(v.progressPct).toBe(100);
+    expect(v.headline).toContain("ponto de medir");
+  });
+
   it("counts progress toward 100 closed practical buys", () => {
     const v = collectionView(
       { ...base, signals: 40, closed_practical: 25 },

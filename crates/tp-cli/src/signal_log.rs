@@ -69,8 +69,8 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use serde_json::{Value, json};
-use tp_data::earnings::When;
 use tp_core::stormer::{Exit, Params, Pattern, Side, follow};
+use tp_data::earnings::When;
 
 use crate::stock_trades::{Stock, buy_limit};
 use crate::stormer_live::key;
@@ -204,7 +204,10 @@ fn practical(c: &crate::stormer_live::Chart, t: &tp_core::stormer::Trade) -> Opt
         return None;
     }
     let next = c.bars.get(t.entry_index + 1)?;
-    (next.open <= buy_limit(trigger, t.stop)).then_some((t.entry_index + 1, next.open))
+    // An open at or below the stop never fills: the risk would be
+    // zero or negative and any R from it invented.
+    (next.open > t.stop && next.open <= buy_limit(trigger, t.stop))
+        .then_some((t.entry_index + 1, next.open))
 }
 
 fn exit_word(how: Exit) -> &'static str {
@@ -338,43 +341,70 @@ pub(crate) fn new_rows(
                     );
                 }
                 if t.how != Exit::Open {
+                    // The exit row is final and deduplication makes it
+                    // uncorrectable, so it is only written once the
+                    // practical outcome itself is known. When the
+                    // practical buy filled, its own exit (price, day
+                    // and how) is what closes the row; while it is
+                    // still open, nothing is written yet. When it did
+                    // not fill, that is only known once the next
+                    // candle exists or the entry day already touched
+                    // stop/target.
                     let params = Params::with_max_hold(30);
-                    let (result_r, worst_r) = match practical(c, t) {
+                    let filled = practical(c, t);
+                    let entry_day = c.bars.get(t.entry_index);
+                    let not_filled_known = c.bars.get(t.entry_index + 1).is_some()
+                        || entry_day.is_some_and(|d| d.low <= t.stop || d.high >= t.target);
+                    let outcome = match filled {
                         Some((start, entry)) => {
                             let risk = entry - t.stop;
                             let hold = params.max_hold - (start - t.entry_index);
-                            let (exit_index, exit, _) =
+                            let (exit_index, exit, how) =
                                 follow(&c.bars, start, t.stop, t.target, hold);
-                            let worst = c.bars[start..=exit_index]
-                                .iter()
-                                .map(|b| b.low)
-                                .fold(f64::INFINITY, f64::min);
-                            (
-                                Some((exit - entry) / risk - params.cost * entry / risk),
-                                Some((worst - entry) / risk),
-                            )
+                            (how != Exit::Open).then(|| {
+                                let worst = c.bars[start..=exit_index]
+                                    .iter()
+                                    .map(|b| b.low)
+                                    .fold(f64::INFINITY, f64::min);
+                                (
+                                    c.close_ms(exit_index),
+                                    exit,
+                                    exit_word(how),
+                                    Some((exit - entry) / risk - params.cost * entry / risk),
+                                    Some((worst - entry) / risk),
+                                )
+                            })
                         }
-                        None => {
+                        None if not_filled_known => {
                             let risk = trigger - t.stop;
                             let worst = c.bars[t.entry_index..=t.exit_index]
                                 .iter()
                                 .map(|b| b.low)
                                 .fold(f64::INFINITY, f64::min);
-                            (None, Some((worst - trigger) / risk))
+                            Some((
+                                c.close_ms(t.exit_index),
+                                t.exit,
+                                exit_word(t.how),
+                                None,
+                                Some((worst - trigger) / risk),
+                            ))
                         }
+                        None => None,
                     };
-                    push(
-                        "saiu",
-                        c.close_ms(t.exit_index),
-                        practical(c, t).map(|(_, price)| price),
-                        Some(practical(c, t).is_some()),
-                        Some(t.exit),
-                        exit_word(t.how),
-                        result_r,
-                        Some(t.r),
-                        worst_r,
-                        &mut out,
-                    );
+                    if let Some((exit_ms, exit_price, exit_how, result_r, worst_r)) = outcome {
+                        push(
+                            "saiu",
+                            exit_ms,
+                            filled.map(|(_, price)| price),
+                            Some(filled.is_some()),
+                            Some(exit_price),
+                            exit_how,
+                            result_r,
+                            Some(t.r),
+                            worst_r,
+                            &mut out,
+                        );
+                    }
                 }
                 let _ = signal_bar;
             }
@@ -557,9 +587,15 @@ pub(crate) fn new_context_rows(
                 } else {
                     None
                 };
+                // The calendar is fetched from today forward; for a
+                // signal collected days late, an earnings date before
+                // the signal day is not the next earnings it faced.
+                // Record unknown (empty) instead of a wrong number.
                 let (earnings_days, earnings_when) = match earnings.get(s.symbol) {
-                    Some((day, when)) => (Some((*day - date).num_days()), when.pt()),
-                    None => (None, ""),
+                    Some((day, when)) if *day >= date => {
+                        (Some((*day - date).num_days()), when.pt())
+                    }
+                    _ => (None, ""),
                 };
                 out.push(ContextRow {
                     seen_ms: now_ms,
@@ -591,6 +627,39 @@ pub(crate) fn new_context_rows(
     out
 }
 
+/// Data lines of a CSV text: the header is skipped only when it is
+/// really there, so a file that lost its header does not lose its
+/// first data row too.
+fn data_lines(text: &str, header: &str) -> Vec<String> {
+    text.lines()
+        .filter(|l| !l.is_empty() && *l != header)
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Appends rows to a month CSV, writing the header when the file is
+/// missing or empty and a separating newline when the last existing
+/// line has none, so rows never fuse or vanish.
+fn append_rows(path: &Path, header: &str, lines: &[String]) -> std::io::Result<()> {
+    let existing = std::fs::read_to_string(path).unwrap_or_default();
+    let mut text = String::new();
+    if existing.is_empty() {
+        text.push_str(header);
+        text.push('\n');
+    } else if !existing.ends_with('\n') {
+        text.push('\n');
+    }
+    for line in lines {
+        text.push_str(line);
+        text.push('\n');
+    }
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
+    std::io::Write::write_all(&mut f, text.as_bytes())
+}
+
 /// Keys already collected in a context directory, across month files.
 fn seen_context_keys(dir: &Path) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
@@ -602,11 +671,10 @@ fn seen_context_keys(dir: &Path) -> BTreeSet<String> {
         if path.extension().is_none_or(|e| e != "csv") {
             continue;
         }
-        for line in std::fs::read_to_string(&path)
-            .unwrap_or_default()
-            .lines()
-            .skip(1)
-        {
+        for line in data_lines(
+            &std::fs::read_to_string(&path).unwrap_or_default(),
+            CONTEXT_HEADER,
+        ) {
             let f: Vec<&str> = line.split(',').collect();
             if f.len() >= 4 {
                 out.insert(f[3].to_owned());
@@ -615,7 +683,6 @@ fn seen_context_keys(dir: &Path) -> BTreeSet<String> {
     }
     out
 }
-
 
 fn month_file(dir: &Path, year: i32, month: u32) -> PathBuf {
     dir.join(format!("{year:04}-{month:02}.csv"))
@@ -632,11 +699,7 @@ fn seen_keys(dir: &Path) -> BTreeSet<String> {
         if path.extension().is_none_or(|e| e != "csv") {
             continue;
         }
-        for line in std::fs::read_to_string(&path)
-            .unwrap_or_default()
-            .lines()
-            .skip(1)
-        {
+        for line in data_lines(&std::fs::read_to_string(&path).unwrap_or_default(), HEADER) {
             let f: Vec<&str> = line.split(',').collect();
             if f.len() >= 5 {
                 out.insert(format!("{}|{}", f[3], f[4]));
@@ -674,39 +737,15 @@ pub(crate) fn collect(
     if !rows.is_empty() {
         let path = month_file(&dir, now.year(), now.month());
         std::fs::create_dir_all(&dir)?;
-        let mut text = String::new();
-        if !path.exists() {
-            text.push_str(HEADER);
-            text.push('\n');
-        }
-        for r in &rows {
-            text.push_str(&r.line());
-            text.push('\n');
-        }
-        let mut f = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)?;
-        std::io::Write::write_all(&mut f, text.as_bytes())?;
+        let lines: Vec<String> = rows.iter().map(Row::line).collect();
+        append_rows(&path, HEADER, &lines)?;
         added += rows.len();
     }
     if !context.is_empty() {
         let path = month_file(&context_dir, now.year(), now.month());
         std::fs::create_dir_all(&context_dir)?;
-        let mut text = String::new();
-        if !path.exists() {
-            text.push_str(CONTEXT_HEADER);
-            text.push('\n');
-        }
-        for r in &context {
-            text.push_str(&r.line());
-            text.push('\n');
-        }
-        let mut f = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)?;
-        std::io::Write::write_all(&mut f, text.as_bytes())?;
+        let lines: Vec<String> = context.iter().map(ContextRow::line).collect();
+        append_rows(&path, CONTEXT_HEADER, &lines)?;
         added += context.len();
     }
     Ok(added)
@@ -760,14 +799,7 @@ pub fn cmd_signal_log(data_dir: &Path) {
     let lines: Vec<String> = files
         .iter()
         .filter(|p| p.extension().is_some_and(|e| e == "csv"))
-        .flat_map(|p| {
-            std::fs::read_to_string(p)
-                .unwrap_or_default()
-                .lines()
-                .skip(1)
-                .map(str::to_owned)
-                .collect::<Vec<_>>()
-        })
+        .flat_map(|p| data_lines(&std::fs::read_to_string(p).unwrap_or_default(), HEADER))
         .collect();
     let context_dir = data_dir.join("live").join("signals-context");
     let context_rows = std::fs::read_dir(&context_dir)
@@ -776,11 +808,11 @@ pub fn cmd_signal_log(data_dir: &Path) {
                 .map(|e| e.path())
                 .filter(|p| p.extension().is_some_and(|e| e == "csv"))
                 .map(|p| {
-                    std::fs::read_to_string(&p)
-                        .unwrap_or_default()
-                        .lines()
-                        .count()
-                        .saturating_sub(1)
+                    data_lines(
+                        &std::fs::read_to_string(&p).unwrap_or_default(),
+                        CONTEXT_HEADER,
+                    )
+                    .len()
                 })
                 .sum::<usize>()
         })
@@ -796,7 +828,7 @@ pub fn cmd_signal_log(data_dir: &Path) {
 /// the side of its signal day (the `sinal` row of the same key), not
 /// of the exit day.
 pub(crate) fn collection_json(live_dir: &Path, now_ms: i64) -> Value {
-    let read_lines = |dir: &Path| -> Vec<String> {
+    let read_lines = |dir: &Path, header: &str| -> Vec<String> {
         let mut files: Vec<PathBuf> = match std::fs::read_dir(dir) {
             Ok(entries) => entries.filter_map(Result::ok).map(|e| e.path()).collect(),
             Err(_) => Vec::new(),
@@ -805,18 +837,11 @@ pub(crate) fn collection_json(live_dir: &Path, now_ms: i64) -> Value {
         files
             .iter()
             .filter(|p| p.extension().is_some_and(|e| e == "csv"))
-            .flat_map(|p| {
-                std::fs::read_to_string(p)
-                    .unwrap_or_default()
-                    .lines()
-                    .skip(1)
-                    .map(str::to_owned)
-                    .collect::<Vec<_>>()
-            })
+            .flat_map(|p| data_lines(&std::fs::read_to_string(p).unwrap_or_default(), header))
             .collect()
     };
-    let lines = read_lines(&live_dir.join("signals"));
-    let context_rows = read_lines(&live_dir.join("signals-context")).len();
+    let lines = read_lines(&live_dir.join("signals"), HEADER);
+    let context_rows = read_lines(&live_dir.join("signals-context"), CONTEXT_HEADER).len();
     collection_value(&lines, context_rows, now_ms)
 }
 
@@ -848,7 +873,11 @@ fn collection_value(lines: &[String], context_rows: usize, now_ms: i64) -> Value
         }
         let seen_ms: i64 = f[0].parse().unwrap_or(0);
         last_seen_ms = Some(last_seen_ms.map_or(seen_ms, |m: i64| m.max(seen_ms)));
-        let in_window = side.get(f[3]).copied().unwrap_or(f[13] == "1");
+        // Side is the signal day's, from its `sinal` row. An orphan
+        // stage (signal before collection started) has no known
+        // side: it counts in the totals, never in inside/outside.
+        let side_known = side.get(f[3]).copied();
+        let in_window = side_known.unwrap_or(f[13] == "1");
         let result_r: Option<f64> = f[19].parse().ok();
         match f[4] {
             "sinal" => {
@@ -877,12 +906,16 @@ fn collection_value(lines: &[String], context_rows: usize, now_ms: i64) -> Value
                     } else if r < 0.0 {
                         losses += 1;
                     }
-                    if in_window {
-                        inside_closed += 1;
-                        inside_r += r;
-                    } else {
-                        outside_closed += 1;
-                        outside_r += r;
+                    match side_known {
+                        Some(true) => {
+                            inside_closed += 1;
+                            inside_r += r;
+                        }
+                        Some(false) => {
+                            outside_closed += 1;
+                            outside_r += r;
+                        }
+                        None => {}
                     }
                 }
             }
@@ -1035,8 +1068,14 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tp-signal-log-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let now = 134 * DAY_MS;
-        assert_eq!(collect(&dir, &stocks, now, &[], &BTreeMap::new()).unwrap(), 5);
-        assert_eq!(collect(&dir, &stocks, now, &[], &BTreeMap::new()).unwrap(), 0);
+        assert_eq!(
+            collect(&dir, &stocks, now, &[], &BTreeMap::new()).unwrap(),
+            5
+        );
+        assert_eq!(
+            collect(&dir, &stocks, now, &[], &BTreeMap::new()).unwrap(),
+            0
+        );
         let text = std::fs::read_to_string(dir.join("signals").join("1970-05.csv")).unwrap();
         let lines: Vec<String> = text.lines().skip(1).map(str::to_owned).collect();
         assert_eq!(lines.len(), 4);
@@ -1044,10 +1083,8 @@ mod tests {
         let s = summary(&lines, 1);
         assert!(s.contains("coletados: 1"), "{s}");
         assert!(s.contains("1 executaram"), "{s}");
-        let context = std::fs::read_to_string(
-            dir.join("signals-context").join("1970-05.csv"),
-        )
-        .unwrap();
+        let context =
+            std::fs::read_to_string(dir.join("signals-context").join("1970-05.csv")).unwrap();
         let context_lines: Vec<&str> = context.lines().skip(1).collect();
         assert_eq!(context_lines.len(), 1, "{context}");
         assert!(context_lines[0].contains(",AAA,"), "{}", context_lines[0]);
@@ -1095,15 +1132,19 @@ mod tests {
         // backfilled with context whose outcome is already known.
         assert!(new_context_rows(&stocks, now, &earnings, &mut seen).is_empty());
         let mut fresh = BTreeSet::new();
-        assert!(
-            new_context_rows(&stocks, now + 60 * DAY_MS, &earnings, &mut fresh).is_empty()
-        );
+        assert!(new_context_rows(&stocks, now + 60 * DAY_MS, &earnings, &mut fresh).is_empty());
     }
 
     #[test]
     fn collection_value_counts_stages_and_attributes_side_by_signal_day() {
-        let line = |seen: i64, date: &str, sym: &str, key: &str, kind: &str,
-                    in_window: u8, filled: &str, result: &str| {
+        let line = |seen: i64,
+                    date: &str,
+                    sym: &str,
+                    key: &str,
+                    kind: &str,
+                    in_window: u8,
+                    filled: &str,
+                    result: &str| {
             format!(
                 "{seen},{date},{sym},{key},{kind},100,90,130,acao,,,,,{in_window},105,,{filled},,,{result},,"
             )
@@ -1146,5 +1187,50 @@ mod tests {
         assert_eq!(empty["total_r"], 0.0);
         assert!(empty["started_ms"].is_null());
         assert_eq!(empty["recent"].as_array().unwrap().len(), 0);
+    }
+    #[test]
+    fn gap_below_stop_never_fills_and_orphan_exit_has_no_side() {
+        // Same trap, but the practical open gaps below the stop:
+        // it must record not-filled and no invented result.
+        let mut charts = charts();
+        charts[0].bars[132].open = 100.0;
+        charts[0].bars[132].low = 99.0;
+        let stocks = [Stock {
+            symbol: "AAA",
+            name: "AAA",
+            charts: &charts,
+        }];
+        let mut seen = BTreeSet::new();
+        let rows = new_rows(&stocks, 134 * DAY_MS, &[], &[], &mut seen);
+        let pratica = rows.iter().find(|r| r.kind == "pratica").unwrap();
+        assert_eq!(pratica.practical_filled, Some(false));
+        assert_eq!(pratica.practical_entry, None);
+        if let Some(saiu) = rows.iter().find(|r| r.kind == "saiu") {
+            assert_eq!(saiu.result_r, None);
+        }
+        // Orphan exit: counts in totals, never inside/outside.
+        let orphan = vec![format!(
+            "3000,2027-01-05,AAA,k9,saiu,100,90,130,acao,,,,,1,105,100,1,130,alvo,2.5,2.0,-0.5"
+        )];
+        let v = collection_value(&orphan, 0, 9999);
+        assert_eq!(v["closed_practical"], 1);
+        assert_eq!(v["inside"]["closed_practical"], 0);
+        assert_eq!(v["outside"]["closed_practical"], 0);
+    }
+
+    #[test]
+    fn append_rows_repairs_empty_and_unterminated_files() {
+        let dir = std::env::temp_dir().join(format!("tp-append-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("2026-12.csv");
+        std::fs::write(&path, "").unwrap();
+        append_rows(&path, HEADER, &["a,1".to_owned()]).unwrap();
+        // Last line without newline must not fuse with the next row.
+        std::fs::write(&path, format!("{HEADER}\na,1")).unwrap();
+        append_rows(&path, HEADER, &["b,2".to_owned()]).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(data_lines(&text, HEADER), ["a,1", "b,2"]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

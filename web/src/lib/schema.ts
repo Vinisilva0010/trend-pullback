@@ -334,7 +334,9 @@ export const QualitySchema = z.object({
         top: z.string().max(120),
       }),
     )
-    .max(50),
+    // A deep crash can list more than 50 fallen quality names;
+    // keep the first 50 instead of refusing the whole payload.
+    .transform((rows) => rows.slice(0, 50)),
 });
 
 const count = z.number().int().nonnegative();
@@ -393,15 +395,15 @@ export const MarketsSchema = z.object({
   version: z.literal(1),
   generated_ms: ms,
   assets: z.array(MarketAssetSchema).max(200),
-  crash_risk: CrashRiskSchema.nullable().default(null),
-  capitulation: CapitulationSchema.nullable().default(null),
-  quality: QualitySchema.nullable().default(null),
+  crash_risk: CrashRiskSchema.nullable().default(null).catch(null),
+  capitulation: CapitulationSchema.nullable().default(null).catch(null),
+  quality: QualitySchema.nullable().default(null).catch(null),
   /** US stock signals and open trades for the cloud watch. */
   watch: z.array(WatchedSchema).max(400).default([]),
   /** IPO calendar and the large recent listings. */
-  ipos: IposSchema.nullable().default(null),
+  ipos: IposSchema.nullable().default(null).catch(null),
   /** Live signal collection counts for /coleta. */
-  collection: CollectionSchema.nullable().default(null),
+  collection: CollectionSchema.nullable().default(null).catch(null),
 });
 
 const hex64 = z.string().regex(/^[0-9a-f]{64}$/);

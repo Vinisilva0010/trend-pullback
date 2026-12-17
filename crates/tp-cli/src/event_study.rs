@@ -266,11 +266,17 @@ fn day_ms(text: &str) -> Option<i64> {
 /// The session index of each event day, and the event days with no
 /// session (CPI on Good Friday), which are skipped, never moved.
 fn event_sessions(sessions: &[i64], days: &[&str]) -> (Vec<usize>, Vec<String>) {
-    let mut found = Vec::new();
+    let mut found: Vec<usize> = Vec::new();
     let mut skipped = Vec::new();
     for day in days {
         match day_ms(day).and_then(|ms| sessions.binary_search(&ms).ok()) {
-            Some(i) => found.push(i),
+            // A day with both FOMC and CPI is one event day in the
+            // combined list, never counted twice.
+            Some(i) => {
+                if !found.contains(&i) {
+                    found.push(i);
+                }
+            }
             None => skipped.push((*day).to_owned()),
         }
     }
@@ -510,6 +516,18 @@ pub(crate) async fn cmd_event_study(from_ms: Option<i64>) -> CliResult {
 
     let mut both: Vec<&str> = FOMC_DAYS.iter().chain(CPI_DAYS.iter()).copied().collect();
     both.sort_unstable();
+    both.dedup();
+    // The embedded lists end in Dec 2026; say so when the data runs
+    // past them instead of silently treating 2027 as event-free.
+    if let (Some(&last_session), Some(last_listed)) =
+        (sessions.last(), both.last().and_then(|d| day_ms(d)))
+        && last_session > last_listed
+    {
+        println!(
+            "AVISO: as listas de eventos terminam em dez/2026 e os dados vão além; \
+             pregões depois da lista contam como fora da janela até as listas serem renovadas."
+        );
+    }
     for (label, days) in [
         ("Decisão de juros do Fed (FOMC)", FOMC_DAYS),
         ("Inflação dos EUA (CPI)", CPI_DAYS),
@@ -560,6 +578,15 @@ mod tests {
         let (found, skipped) = event_sessions(&sessions, &["2026-12-09", "2026-12-25"]);
         assert_eq!(found, vec![0]);
         assert_eq!(skipped, vec!["2026-12-25".to_owned()]);
+    }
+
+    #[test]
+    fn same_day_fomc_and_cpi_count_once() {
+        let sessions = vec![day_ms("2026-12-09").unwrap(), day_ms("2026-12-10").unwrap()];
+        let (found, skipped) =
+            event_sessions(&sessions, &["2026-12-09", "2026-12-09", "2026-12-10"]);
+        assert_eq!(found, vec![0, 1]);
+        assert!(skipped.is_empty());
     }
 
     #[test]
