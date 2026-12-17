@@ -1,7 +1,8 @@
 // Event calendar page data: the next known-date US events and what the
 // history measured around them. Future dates mirror config/events.csv
 // (BLS release schedule and Federal Reserve FOMC calendar, through
-// 2027). Measured numbers come from `tp event-study --from 2016-01-01`
+// 2027; FOMC 2027 revised by the Fed on 2026-11-12: Oct 26-27 has
+// no rate decision, last decision Nov 17). Measured numbers come from `tp event-study --from 2016-01-01`
 // (research/event-calendar.md, evento-resultado.txt), run 16 Dec 2026:
 // 87 FOMC and 129 CPI events with a session, 2016-2026. Observation
 // only: nothing here changes a signal, an alert or a book.
@@ -30,9 +31,8 @@ export const UPCOMING_EVENTS: CalendarEvent[] = [
   { kind: "cpi", date: "2027-09-14", label: "Inflação dos EUA (CPI)" },
   { kind: "fomc", date: "2027-09-15", label: "Decisão de juros do Fed (FOMC)" },
   { kind: "cpi", date: "2027-10-14", label: "Inflação dos EUA (CPI)" },
-  { kind: "fomc", date: "2027-10-27", label: "Decisão de juros do Fed (FOMC)" },
   { kind: "cpi", date: "2027-11-10", label: "Inflação dos EUA (CPI)" },
-  { kind: "fomc", date: "2027-12-08", label: "Decisão de juros do Fed (FOMC)" },
+  { kind: "fomc", date: "2027-11-17", label: "Decisão de juros do Fed (FOMC)" },
   { kind: "cpi", date: "2027-12-10", label: "Inflação dos EUA (CPI)" },
 ];
 
@@ -42,20 +42,35 @@ export function eventMs(event: CalendarEvent): number {
   return Date.parse(`${event.date}T12:00:00Z`);
 }
 
-/** The next event of each kind and the next event overall, from `now`. */
+/** Calendar date (YYYY-MM-DD) in São Paulo, where Vini reads the page. */
+function saoPauloDate(now: number): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "America/Sao_Paulo",
+  }).format(now);
+}
+
+/** The next event of each kind and the next event overall, from `now`.
+ * An event counts as upcoming through its whole São Paulo calendar
+ * day and is gone the next morning; days are calendar days. */
 export function nextEvents(now: number): {
   next: CalendarEvent | null;
   nextFomc: CalendarEvent | null;
   nextCpi: CalendarEvent | null;
   daysToNext: number | null;
 } {
-  const future = UPCOMING_EVENTS.filter((e) => eventMs(e) + DAY_MS > now);
+  const today = saoPauloDate(now);
+  const future = UPCOMING_EVENTS.filter((e) => e.date >= today);
   const next = future[0] ?? null;
   return {
     next,
     nextFomc: future.find((e) => e.kind === "fomc") ?? null,
     nextCpi: future.find((e) => e.kind === "cpi") ?? null,
-    daysToNext: next ? Math.max(0, Math.round((eventMs(next) - now) / DAY_MS)) : null,
+    daysToNext: next
+      ? Math.max(0, Math.round((eventMs(next) - Date.parse(`${today}T12:00:00Z`)) / DAY_MS))
+      : null,
   };
 }
 

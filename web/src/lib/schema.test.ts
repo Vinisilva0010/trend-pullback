@@ -48,6 +48,19 @@ describe("ingest schema", () => {
     expect([old.crash_risk, old.capitulation, old.quality]).toEqual([null, null, null]);
   });
 
+  it("a long quality list or a broken observation field never freezes the payload", () => {
+    const shortlist = Array.from({ length: 80 }, (_, i) => ({
+      ticker: `T${i}`, score: 90, drawdown_pct: -30, top: "caixa",
+    }));
+    const parsed = MarketsSchema.parse({
+      version: 1, generated_ms: 1, assets: [],
+      quality: { observation_only: true, shortlist },
+      crash_risk: { score: null, band: "x", top: "y", observation_only: true },
+    });
+    expect(parsed.quality?.shortlist).toHaveLength(50);
+    expect(parsed.crash_risk).toBeNull();
+  });
+
   it("keeps score components and defaults them to empty on old payloads", () => {
     const parsed = MarketsSchema.parse({
       version: 1,

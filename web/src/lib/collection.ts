@@ -67,10 +67,13 @@ export function collectionView(c: Collection | null, nowMs: number): CollectionV
   const byTime = deadlineMs != null && nowMs >= deadlineMs;
   const criterionReached = byCount || byTime;
 
-  if (c.signals === 0) {
+  if (c.signals === 0 && !criterionReached) {
     return {
       headline: "Coleta começou. Ainda é cedo para concluir qualquer coisa.",
-      why: "Nenhum sinal do setup diário foi coletado ainda. Cada rodada diária das 21h15 grava os sinais novos e manda as contagens para esta página.",
+      why:
+        c.closed_practical > 0
+          ? `Nenhum sinal novo foi coletado ainda, mas ${c.closed_practical} compras práticas de sinais anteriores à coleta já fecharam e contam para o total. Cada rodada diária das 21h15 grava os sinais novos.`
+          : "Nenhum sinal do setup diário foi coletado ainda. Cada rodada diária das 21h15 grava os sinais novos e manda as contagens para esta página.",
       progressPct,
       deadlineMs,
       criterionReached,

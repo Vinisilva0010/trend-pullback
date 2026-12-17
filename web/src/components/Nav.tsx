@@ -107,7 +107,7 @@ export function Nav({ important }: { important: number[] }) {
       {/* Phone */}
       <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
         {open ? (
-          <ul className="border-b-2 border-ink">
+          <ul className="max-h-[70dvh] overflow-y-auto border-b-2 border-ink">
             {MORE.map((item) => (
               <li key={item.href}>
                 <Link
