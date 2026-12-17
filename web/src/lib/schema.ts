@@ -337,6 +337,58 @@ export const QualitySchema = z.object({
     .max(50),
 });
 
+const count = z.number().int().nonnegative();
+
+/** One side of the live collection: signal near an event, or far. */
+const CollectionSideSchema = z.object({
+  signals: count,
+  closed_practical: count,
+  total_r: num,
+});
+
+/**
+ * Live collection of every daily-setup signal (observation only).
+ * The tool counts its CSVs on Vini's computer and publishes this
+ * summary inside the markets payload; the page /coleta shows it.
+ */
+export const CollectionSchema = z.object({
+  observation_only: z.boolean(),
+  updated_ms: ms,
+  /** When the first signal was collected; null while empty. */
+  started_ms: ms.nullable(),
+  last_seen_ms: ms.nullable(),
+  signals: count,
+  entered: count,
+  practical_decided: count,
+  practical_filled: count,
+  closed: count,
+  /** Closed trades whose practical buy actually filled. */
+  closed_practical: count,
+  wins: count,
+  losses: count,
+  /** Sum of closed practical results, in R (risk per trade). */
+  total_r: num,
+  context_rows: count,
+  inside: CollectionSideSchema,
+  outside: CollectionSideSchema,
+  /** Criterion written before the data: measure at this many closed
+   * practical buys or this many months of collection. */
+  target_closed: count,
+  target_months: count,
+  recent: z
+    .array(
+      z.object({
+        seen_ms: ms,
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        symbol: z.string().max(20),
+        kind: z.enum(["sinal", "entrou", "pratica", "saiu"]),
+        in_window: z.boolean(),
+        result_r: num.nullable(),
+      }),
+    )
+    .max(12),
+});
+
 export const MarketsSchema = z.object({
   version: z.literal(1),
   generated_ms: ms,
@@ -348,6 +400,8 @@ export const MarketsSchema = z.object({
   watch: z.array(WatchedSchema).max(400).default([]),
   /** IPO calendar and the large recent listings. */
   ipos: IposSchema.nullable().default(null),
+  /** Live signal collection counts for /coleta. */
+  collection: CollectionSchema.nullable().default(null),
 });
 
 const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -440,6 +494,7 @@ export type CrashRisk = z.infer<typeof CrashRiskSchema>;
 export type Capitulation = z.infer<typeof CapitulationSchema>;
 export type Quality = z.infer<typeof QualitySchema>;
 export type Ipos = z.infer<typeof IposSchema>;
+export type Collection = z.infer<typeof CollectionSchema>;
 export type Book = z.infer<typeof BookSchema>;
 export type Live = z.infer<typeof LiveSchema>;
 export type Daily = z.infer<typeof DailySchema>;
